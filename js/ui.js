@@ -41,7 +41,7 @@ function renderHUD() {
   $('#coinChip').textContent = '🦴 ' + G.coins; $('#essChip').textContent = '💛 ' + availEss();
   $('#btnSound').classList.toggle('off', !G.sound); $('#btnMusic').classList.toggle('off', !G.music);
   // mandria
-  const herd = w.pets.map((q, i) => `<button class="hchip ${i === G.sel ? 'on' : ''}" data-i="${i}">${moodEmoji(q)} <b>${esc(q.name)}</b>${q.exp ? `<small>${fmtMs(q.exp.t0 + q.exp.dur - Date.now())}</small>` : q.stage === 0 ? '<small>uovo</small>' : `<small>${q.stage === 3 ? FORMS[q.form].n : STAGES[q.stage]}</small>`}${q.wish ? '<i class="wd">!</i>' : ''}</button>`).join('') + `<span class="hcap">${w.pets.length}/${cap(G.cw)}</span>`;
+  const herd = w.pets.map((q, i) => `<button class="hchip ${i === G.sel ? 'on' : ''}" data-i="${i}">${moodEmoji(q)} <b>${esc(q.name)}</b>${q.exp ? `<small>${fmtMs(q.exp.t0 + q.exp.dur - Date.now())}</small>` : q.stage === 0 ? '<small>uovo</small>' : `<small>${SPECIES[q.species].e} ${q.stage === 3 ? FORMS[q.form].n : STAGES[q.stage]}</small>`}${q.wish ? '<i class="wd">!</i>' : ''}</button>`).join('') + `<span class="hcap">${w.pets.length}/${cap(G.cw)}</span>`;
   if (herd !== lastHerd) { lastHerd = herd; $('#herd').innerHTML = herd; }
   STATS.forEach(([k]) => {
     const el = $(`.stat[data-k="${k}"]`); if (!el) return;
@@ -178,14 +178,15 @@ function openInfo() {
     const F = FORMS[p.form], d = ageDays(p), life = p.life || LIFE_BASE;
     const kg = (1.5 + p.stage * 3 + p.fat * .12).toFixed(1), fatLbl = p.fat < 22 ? 'Magrolino' : p.fat < 58 ? 'In forma' : p.fat < 70 ? 'Un po\' tondo' : 'Palla di pelo';
     const next = p.stage === 0 ? 'Si schiude toccandolo o aspettando' : p.stage < 4 ? `Prossima evoluzione tra ${Math.max(0, STAGE_DAYS[p.stage + 1] - d).toFixed(1)} giorni` : `Congedo previsto verso i ${life.toFixed(0)} giorni`;
-    petPart = `<div class="center"><div class="big">${p.stage === 0 ? '🥚' : p.stage === 3 ? F.e : ['', '🐶', '🐕', '🐕‍🦺', '🦮'][p.stage]}</div>
-      <b>${esc(p.name)} · ${STAGES[p.stage]}${p.stage === 3 ? ' · ' + F.n : ''}</b>${p.stage === 3 ? `<br><small>${F.d}</small>` : ''}<br><small>${next}</small></div>
+    petPart = `<div class="center"><div class="big">${p.stage === 0 ? '🥚' : p.stage === 3 && p.species === 'cane' ? F.e : p.species !== 'cane' ? SPECIES[p.species].e : ['', '🐶', '🐕', '🐕‍🦺', '🦮'][p.stage]}</div>
+      <b>${esc(p.name)} · ${SPECIES[p.species].n} · ${STAGES[p.stage]}${p.stage === 3 ? ' · ' + F.n : ''}</b>${p.stage === 3 ? `<br><small>${F.d}</small>` : ''}<br><small>${next}</small></div>
       <div class="kv" style="margin-top:10px"><span>Età</span><span>${d.toFixed(1)} giorni</span><span>Generazione</span><span>#${p.gen}${p.parents ? ' (figlio di ' + p.parents.map(esc).join(' & ') + ')' : ''}</span>
       <span>Affetto</span><span>💕 ${Math.round(p.love)}/100</span><span>Peso</span><span>${kg} kg · ${fatLbl}</span><span>Mantello</span><span>${p.coat ? (COATS[p.coat] ? '✨ ' + p.coat : 'tinta del mondo') : 'classico'}</span><span>Desideri esauditi</span><span>${p.wishes}</span></div>
       ${petCard(p)}
       <div class="row" style="margin-top:8px"><button class="btn small alt" onclick="renamePet()">✏️ Rinomina</button></div>`;
   }
   openModal('📋 Scheda', `${petPart}
+    <div class="row"><button class="btn small" onclick="openGuide()">❓ Come si gioca</button></div>
     <div class="sec">La tua dinastia</div>
     <div class="kv"><span>Cani nati</span><span>${G.meta.born}</span><span>Cresciuti</span><span>${G.meta.adults}</span><span>Congedati</span><span>${G.meta.passed}</span><span>Leggende</span><span>${G.meta.legends}</span><span>Vita più lunga</span><span>${G.meta.bestDays} giorni</span><span>Ossi guadagnati</span><span>🦴 ${G.st.earned}</span>
     <span>Pasti</span><span>${G.st.meals}</span><span>Coccole</span><span>${G.st.pets}</span><span>Esplorazioni</span><span>${G.st.expeds}</span><span>Minigiochi</span><span>${G.st.games}</span></div>
@@ -219,5 +220,5 @@ function openIntro() {
 function startGame() {
   const v = ($('#nameIn').value || 'Bau').trim().slice(0, 12) || 'Bau';
   closeModal(true); spawnEgg('prato', [], false, v); G.sel = 0; MODE = 'room';
-  renderHUD(); renderActions(); save(); say('Tocca l\'uovo per scaldarlo! 🥚', 4000); V.nextThink = performance.now() + 9000;
+  renderHUD(); renderActions(); save(); V.nextThink = performance.now() + 9000; G.guideSeen = true; openGuide();
 }

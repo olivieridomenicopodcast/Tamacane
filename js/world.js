@@ -165,7 +165,7 @@ function openHeirModal(pd) {
   heirOpts = heirOptions(pd);
   const gl = GENE_KEYS.filter(k => pd.genes[k]).map(k => `${GENES[k][0]} ${GENES[k][1]} ${pd.genes[k]}`).join(' · ') || 'nessun gene speciale';
   openModal('🌈 Il Ponte dell\'Arcobaleno', `<div class="center"><div class="big">👼🐕</div>
-    <p><b>${esc(pd.name)}</b> (${FORMS[pd.form].n}) ha vissuto <b>${pd.days} giorni</b> in ${WORLDS[pd.world].e} ${WORLDS[pd.world].n} e saluta serenamente. Grazie per averlo accompagnato! 💛</p>
+    <p><b>${esc(pd.name)}</b> (${SPECIES[pd.species || 'cane'].n}, ${FORMS[pd.form].n}) ha vissuto <b>${pd.days} giorni</b> in ${WORLDS[pd.world].e} ${WORLDS[pd.world].n} e saluta serenamente. Grazie per averlo accompagnato! 💛</p>
     <div class="kv" style="text-align:left"><span>Cuori d'oro guadagnati</span><span>💛 +${pd.ess}</span><span>Qualità della vita</span><span>${pd.q}/100</span><span>Geni trasmessi</span><span style="font-size:12px">${gl}</span></div>
     <div class="sec">Scegli cosa lasciare in eredità</div></div>
     <div class="grid">${heirOpts.map((o, i) => `<button class="item" onclick="chooseHeir(${i})"><div class="em">${o.e}</div><b>${o.n}</b><small>${o.d}</small></button>`).join('')}</div>`, true);

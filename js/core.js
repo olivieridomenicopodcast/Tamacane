@@ -11,7 +11,7 @@ const Q = new URLSearchParams(location.search);
 const SPEED = +(Q.get('speed') || 1);        // ?speed=30 per provare tutto in fretta
 const DAY = 20;                              // minuti reali per "giorno" del cane
 const KEY = 'tamacane.v1';
-const BUILD = 2;                             // incrementa a ogni rilascio
+const BUILD = 3;                             // incrementa a ogni rilascio
 const STAGES = ['Uovo', 'Cucciolo', 'Giovane', 'Adulto', 'Anziano'];
 const STAGE_DAYS = [0, 0, 1, 3, 9];          // giorni a cui inizia ogni stadio
 const LIFE_BASE = 12;                        // giorni di vita base (+ gene vigore)
@@ -27,6 +27,18 @@ const FORMS = {
   leggenda: { n: 'Leggenda',  base: '#f4eefc', ear: '#c9b6ee', light: '#ffffff', ears: 'floppy', star: 1, e: '🌟', d: 'Cresciuto con amore perfetto: una leggenda!' },
 };
 
+/* ---- specie: ogni mondo ha la sua ---- */
+const SPECIES = {
+  cane:     { n: 'Cane',        pl: 'Cani',    e: '🐶' },
+  volpe:    { n: 'Volpe',       pl: 'Volpi',   e: '🦊', pal: { base: '#ec8a3c', ear: '#3a2418', light: '#fff3e0' }, ears: 'pointy', earH: 1.25, earIn: '#2a1a12', tail: 'bushy', tip: '#ffffff', whisk: 1 },
+  lontra:   { n: 'Lontra',      pl: 'Lontre',  e: '🦦', pal: { base: '#8f6d4b', ear: '#6a4e34', light: '#ead7b5' }, ears: 'round', earIn: '#6a4e34', tail: 'flat', whisk: 1, nose: '#2a1a14' },
+  orso:     { n: 'Orso polare', pl: 'Orsi polari', e: '🐻‍❄️', pal: { base: '#f1f6fb', ear: '#dbe6f1', light: '#ffffff' }, ears: 'round', earIn: '#bfd0e2', tail: 'short', nose: '#1d1d28' },
+  coniglio: { n: 'Coniglio',    pl: 'Conigli', e: '🐰', pal: { base: '#efd8c6', ear: '#ebb5ae', light: '#fff6ee' }, ears: 'long', tail: 'short', nose: '#ff8fa8', whisk: 1 },
+  gatto:    { n: 'Gatto',       pl: 'Gatti',   e: '🐱', pal: { base: '#938db0', ear: '#6b6684', light: '#ebe8f7' }, ears: 'pointy', earH: .85, earIn: '#f6a7b5', tail: 'thin', nose: '#ff8fa8', whisk: 1 },
+  panda:    { n: 'Panda',       pl: 'Panda',   e: '🐼', pal: { base: '#f8f8f8', ear: '#23232b', light: '#ffffff' }, ears: 'round', earIn: '#23232b', tail: 'short', panda: 1, nose: '#23232b' },
+  gufo:     { n: 'Gufo',        pl: 'Gufi',    e: '🦉', pal: { base: '#a98467', ear: '#6f4e37', light: '#f4e4c6' }, ears: 'tuft', tail: 'short', owl: 1 },
+  drago:    { n: 'Draghetto',   pl: 'Draghetti', e: '🐲', pal: { base: '#5fcf8a', ear: '#2f8f5a', light: '#fff3b0' }, ears: 'horn', tail: 'spike', dragon: 1, nose: '#2f6f48' },
+};
 const FOODS = {
   croc:  { n: 'Crocchette', e: '🥣', cost: 0,  full: 28, happy: 0,  fat: 2, hp: 0,  junk: 0,   d: 'Sempre disponibili' },
   apple: { n: 'Mela',       e: '🍎', cost: 5,  full: 16, happy: 4,  fat: 0, hp: 6,  junk: 0,   d: 'Sana e leggera' },
@@ -70,15 +82,15 @@ const MATS = {
 const NO_MOD = { dec: 1, grow: 1, find: 1, coin: 1, ess: 1, luck: 1, learn: 1, happy: 1, energy: 1, hyg: 1 };
 /* ---- mondi: biomi e universi. Si sbloccano con eredità, cuccioli cresciuti e materiali ---- */
 const WORLDS = {
-  prato:      { n: 'Prato Sereno',      e: '🌼', cat: 'Bioma',    cap: 2, mat: 'fiore',      coat: null,      mod: {}, perk: 'Equilibrato: il posto ideale per iniziare.', req: null },
-  foresta:    { n: 'Foresta Incantata', e: '🌲', cat: 'Bioma',    cap: 2, mat: 'fungo',      coat: '#5fae63', mod: { find: 1.25 }, perk: 'Bottino delle esplorazioni +25%.', req: { adults: 1, mats: { fiore: 8 } } },
-  spiaggia:   { n: 'Spiaggia Corallo',  e: '🏖️', cat: 'Bioma',    cap: 3, mat: 'conchiglia', coat: '#f4d58a', mod: { happy: .65 }, perk: 'La felicità cala molto più lentamente.', req: { adults: 2, mats: { fiore: 12, fungo: 6 } } },
-  neve:       { n: 'Vette Innevate',    e: '🏔️', cat: 'Bioma',    cap: 2, mat: 'cristallo',  coat: '#bfe0ff', mod: { energy: .65, hyg: .65 }, perk: 'Energia e igiene calano più lentamente.', req: { passed: 1, mats: { fungo: 10, conchiglia: 6 } } },
-  mattoncini: { n: 'Universo Mattoncini', e: '🧱', cat: 'Universo', cap: 3, mat: 'mattone',  coat: '#ff8f8f', mod: { learn: 1.6 }, perk: 'Imparano i trucchi molto più in fretta.', req: { adults: 4, passed: 2, mats: { cristallo: 6, conchiglia: 8 } } },
-  spazio:     { n: 'Universo Stellare', e: '🌌', cat: 'Universo', cap: 3, mat: 'polvere',    coat: '#a28cff', mod: { grow: 1.3 }, perk: 'Crescita +30% (bassa gravità).', req: { adults: 5, passed: 3, mats: { mattone: 6, cristallo: 8 } } },
-  studio:     { n: 'Universo Podcast',  e: '🎙️', cat: 'Universo', cap: 2, mat: 'nota',       coat: '#ff7d9a', mod: { coin: 2 }, perk: 'Trucchi e minigiochi rendono il doppio degli ossi.', req: { adults: 6, passed: 4, mats: { polvere: 6, mattone: 8 } } },
-  dadi:       { n: 'Universo Dadi',     e: '🎲', cat: 'Universo', cap: 3, mat: 'dado',       coat: '#ffd36b', mod: { luck: 2 }, perk: 'Fortuna: gli oggetti rari sono il doppio.', req: { adults: 7, passed: 6, legends: 1, mats: { nota: 8, polvere: 10 } } },
-  metal:      { n: 'Universo Metal',    e: '🤘', cat: 'Universo', cap: 2, mat: 'brace',      coat: '#c24848', mod: { ess: 1.5 }, perk: 'Eredità: +50% Cuori d\'oro al congedo.', req: { adults: 8, passed: 8, legends: 2, mats: { dado: 8, nota: 10 } } },
+  prato:      { sp: 'cane', n: 'Prato Sereno',      e: '🌼', cat: 'Bioma',    cap: 2, mat: 'fiore',      coat: null,      mod: {}, perk: 'Equilibrato: il posto ideale per iniziare.', req: null },
+  foresta:    { sp: 'volpe', n: 'Foresta Incantata', e: '🌲', cat: 'Bioma',    cap: 2, mat: 'fungo',      coat: '#5fae63', mod: { find: 1.25 }, perk: 'Bottino delle esplorazioni +25%.', req: { adults: 1, mats: { fiore: 8 } } },
+  spiaggia:   { sp: 'lontra', n: 'Spiaggia Corallo',  e: '🏖️', cat: 'Bioma',    cap: 3, mat: 'conchiglia', coat: '#f4d58a', mod: { happy: .65 }, perk: 'La felicità cala molto più lentamente.', req: { adults: 2, mats: { fiore: 12, fungo: 6 } } },
+  neve:       { sp: 'orso', n: 'Vette Innevate',    e: '🏔️', cat: 'Bioma',    cap: 2, mat: 'cristallo',  coat: '#bfe0ff', mod: { energy: .65, hyg: .65 }, perk: 'Energia e igiene calano più lentamente.', req: { passed: 1, mats: { fungo: 10, conchiglia: 6 } } },
+  mattoncini: { sp: 'coniglio', n: 'Universo Mattoncini', e: '🧱', cat: 'Universo', cap: 3, mat: 'mattone',  coat: '#ff8f8f', mod: { learn: 1.6 }, perk: 'Imparano i trucchi molto più in fretta.', req: { adults: 4, passed: 2, mats: { cristallo: 6, conchiglia: 8 } } },
+  spazio:     { sp: 'gatto', n: 'Universo Stellare', e: '🌌', cat: 'Universo', cap: 3, mat: 'polvere',    coat: '#a28cff', mod: { grow: 1.3 }, perk: 'Crescita +30% (bassa gravità).', req: { adults: 5, passed: 3, mats: { mattone: 6, cristallo: 8 } } },
+  studio:     { sp: 'panda', n: 'Universo Podcast',  e: '🎙️', cat: 'Universo', cap: 2, mat: 'nota',       coat: '#ff7d9a', mod: { coin: 2 }, perk: 'Trucchi e minigiochi rendono il doppio degli ossi.', req: { adults: 6, passed: 4, mats: { polvere: 6, mattone: 8 } } },
+  dadi:       { sp: 'gufo', n: 'Universo Dadi',     e: '🎲', cat: 'Universo', cap: 3, mat: 'dado',       coat: '#ffd36b', mod: { luck: 2 }, perk: 'Fortuna: gli oggetti rari sono il doppio.', req: { adults: 7, passed: 6, legends: 1, mats: { nota: 8, polvere: 10 } } },
+  metal:      { sp: 'drago', n: 'Universo Metal',    e: '🤘', cat: 'Universo', cap: 2, mat: 'brace',      coat: '#c24848', mod: { ess: 1.5 }, perk: 'Eredità: +50% Cuori d\'oro al congedo.', req: { adults: 8, passed: 8, legends: 2, mats: { dado: 8, nota: 10 } } },
 };
 const WORLD_ORDER = Object.keys(WORLDS);
 const wmod = (wid, k) => (WORLDS[wid].mod[k] ?? NO_MOD[k]);
@@ -147,6 +159,8 @@ const ACHS = {
   wish10:  ['🌠', 'Esaudisci-desideri', 'Realizza 10 desideri.'],
   mutant:  ['✨', 'Mutazione rara', 'Ottieni un mantello dorato o arcobaleno.'],
   allw:    ['👑', 'Signore dei mondi', 'Sblocca tutti i mondi.'],
+  zoo5:    ['🦊', 'Piccolo zoo', 'Avere 5 specie diverse.'],
+  zoo9:    ['🐲', 'Arca di Noè', 'Avere tutte e 9 le specie.'],
   tree5:   ['🌳', 'Radici profonde', 'Spendi 20 Cuori d\'oro nell\'Albero.'],
 };
 
@@ -177,10 +191,10 @@ function freshG() {
     v: 2, coins: 60, mats: {},
     inv: { apple: 0, bone: 0, steak: 0, pizza: 0, cake: 0, med: 1 },
     owned: {}, ach: {}, log: [], memorial: [], pending: [], heir: null,
-    meta: { born: 0, adults: 0, passed: 0, legends: 0, essence: 0, spent: 0, tree: {}, gen: 0, wishes: 0, bestDays: 0 },
+    meta: { species: {}, born: 0, adults: 0, passed: 0, legends: 0, essence: 0, spent: 0, tree: {}, gen: 0, wishes: 0, bestDays: 0 },
     st: { pets: 0, walks: 0, meals: 0, cleaned: 0, games: 0, tricks: 0, earned: 0, baths: 0, meds: 0, expeds: 0, best: { catch: 0, simon: 0, cups: 0 } },
     worlds: { prato: freshWorld('prato') }, cw: 'prato', sel: 0,
-    last: Date.now(), bonusDay: '', sound: true, music: false, coddleAt: 0,
+    last: Date.now(), bonusDay: '', sound: true, music: false, coddleAt: 0, guideSeen: false,
   });
 }
 /** G.pet = il cane selezionato (getter non serializzato) */
@@ -193,7 +207,7 @@ const cap = wid => WORLDS[wid].cap + treeLv('nido');
 const rgenes = () => Object.fromEntries(GENE_KEYS.map(k => [k, 0]));
 function newPet(name, o = {}) {
   return {
-    id: Math.random().toString(36).slice(2, 8), name, stage: 0, form: 'base', coat: o.coat || null, ageMin: 0, eggTaps: 0, eggMin: 0, eggHue: rint(0, 5),
+    id: Math.random().toString(36).slice(2, 8), name, species: o.species || 'cane', stage: 0, form: 'base', coat: o.coat || null, ageMin: 0, eggTaps: 0, eggMin: 0, eggHue: rint(0, 5),
     full: 75, happy: 75, energy: 85, hyg: 90, health: 100, love: 10,
     disc: 20, fat: 38, poopTimer: 0, sick: false, sickMin: 0, sleeping: false,
     activity: 0, qSum: 0, qN: 0, wish: null, wishT: rnd(2, 4), wishes: 0,
@@ -232,9 +246,9 @@ function load() {
     if (!d.v || d.v < 2) return migrate(d);
     const f = freshG(), g = Object.assign(f, d);
     g.st = Object.assign(f.st, d.st || {}); g.st.best = Object.assign(f.st.best, (d.st || {}).best || {});
-    g.inv = Object.assign(f.inv, d.inv || {}); g.meta = Object.assign(f.meta, d.meta || {}); g.meta.tree = d.meta && d.meta.tree || {};
+    g.inv = Object.assign(f.inv, d.inv || {}); g.meta = Object.assign(f.meta, d.meta || {}); g.meta.tree = d.meta && d.meta.tree || {}; g.meta.species = (d.meta && d.meta.species) || {};
     g.worlds = d.worlds || f.worlds;
-    for (const w of Object.values(g.worlds)) w.pets.forEach(p => { p.tricks = Object.assign({ sit: 0, paw: 0, spin: 0, dead: 0, dance: 0 }, p.tricks || {}); p.genes = Object.assign(rgenes(), p.genes || {}); p.equip = Object.assign({ head: null, face: null, neck: null }, p.equip || {}); p.traits = p.traits || []; });
+    for (const w of Object.values(g.worlds)) w.pets.forEach(p => { p.tricks = Object.assign({ sit: 0, paw: 0, spin: 0, dead: 0, dance: 0 }, p.tricks || {}); p.genes = Object.assign(rgenes(), p.genes || {}); p.species = p.species || 'cane'; p.equip = Object.assign({ head: null, face: null, neck: null }, p.equip || {}); p.traits = p.traits || []; });
     return wire(g);
   } catch (e) { console.error(e); return null; }
 }

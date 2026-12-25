@@ -127,6 +127,7 @@ $('#worldBtn').addEventListener('click', () => { if (MODE === 'room') openMap();
 $('#modalClose').addEventListener('click', () => closeModal());
 $('#modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeModal(); });
 window.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+$('#btnGuide').addEventListener('click', () => { audio(); openGuide(); });
 $('#btnSound').addEventListener('click', () => { G.sound = !G.sound; save(); renderHUD(); if (G.sound) SFX.ok(); });
 $('#btnMusic').addEventListener('click', () => { audio(); setMusic(!G.music); save(); renderHUD(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { lastTick = performance.now(); } });

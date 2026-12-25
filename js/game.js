@@ -52,6 +52,8 @@ function checkAch() {
   if (G.meta.wishes >= 10) unlock('wish10');
   if (G.meta.spent >= 20) unlock('tree5');
   if (WORLD_ORDER.every(k => G.worlds[k])) unlock('allw');
+  pets.forEach(([, p]) => { G.meta.species[p.species] = 1; });
+  const ns = Object.keys(G.meta.species).length; if (ns >= 5) unlock('zoo5'); if (ns >= 9) unlock('zoo9');
   pets.forEach(([, p]) => {
     if (Object.values(p.tricks).every(v => v >= 1)) unlock('tricks');
     if (Object.values(p.tricks).some(v => v >= 3)) unlock('trick3');
@@ -185,7 +187,7 @@ function passAway(p, wid) {
   G.memorial.unshift({ name: p.name, form: p.form, days: +days.toFixed(1), ess, world: wid, gen: p.gen, coat: p.coat }); G.memorial.length = Math.min(G.memorial.length, 30);
   w.pets.splice(w.pets.indexOf(p), 1);
   if (wid === G.cw) G.sel = clamp(G.sel, 0, Math.max(0, w.pets.length - 1));
-  G.pending.push({ name: p.name, form: p.form, genes: Object.assign({}, p.genes), traits: p.traits.slice(), coat: p.coat, ess, days: +days.toFixed(1), world: wid, gen: p.gen, q: Math.round(q) });
+  G.pending.push({ species: p.species, name: p.name, form: p.form, genes: Object.assign({}, p.genes), traits: p.traits.slice(), coat: p.coat, ess, days: +days.toFixed(1), world: wid, gen: p.gen, q: Math.round(q) });
   logEv(`${p.name} ha raggiunto il Ponte dell'Arcobaleno (+${ess} 💛).`); unlock('heir'); SFX.die(); save(); renderHUD(); renderActions();
 }
 
@@ -199,7 +201,8 @@ function makeGenes(parents) {
 function spawnEgg(wid, parents = [], fromBreeding = false, name) {
   const w = G.worlds[wid]; if (!w || w.pets.length >= cap(wid)) return null;
   const genes = makeGenes(parents), traits = [];
-  let coat = WORLDS[wid].coat, gen = 1 + Math.max(0, ...parents.map(p => p.gen));
+  const species = parents.length ? pick(parents).species : WORLDS[wid].sp;
+  let coat = species === 'cane' ? WORLDS[wid].coat : null, gen = 1 + Math.max(0, ...parents.map(p => p.gen));
   if (parents.length && Math.random() < .35) coat = pick(parents).coat || coat;
   parents.forEach(p => p.traits.forEach(t => { if (Math.random() < .5 && !traits.includes(t)) traits.push(t); }));
   const h = G.heir; G.heir = null;
@@ -209,7 +212,7 @@ function spawnEgg(wid, parents = [], fromBreeding = false, name) {
   if (Math.random() < .3 + .08 * treeLv('mutaz')) { const k = pick(GENE_KEYS); genes[k] = Math.min(GENE_MAX, genes[k] + 1); mutated = true; }
   if (Math.random() < .12 + .04 * treeLv('mutaz') && traits.length < 2) { const t = pick(Object.keys(TRAITS).filter(x => !traits.includes(x))); traits.push(t); mutated = true; }
   if (Math.random() < .04 + .02 * treeLv('mutaz')) { coat = pick(Object.keys(COATS)); mutated = true; }
-  const p = newPet(name || pick(NAMES), { genes, traits, coat, gen, parents: parents.map(q => q.name) });
+  const p = newPet(name || pick(NAMES), { species, genes, traits, coat, gen, parents: parents.map(q => q.name) });
   p._x = 80; p._tx = 80; p._y = GY - 2; p._ty = GY - 2; p._nw = 0;
   w.pets.push(p);
   const gift = 20 * treeLv('cuore'); if (gift) G.coins += gift;

@@ -129,7 +129,9 @@ function drawDog(c, o) {
   const F = FORMS[o.form || 'base'], st = o.stage;
   const s = [1, .8, .93, 1.06, 1.0][st], L = v => v * s;
   const cx = 48, gy = 90 - Math.round(o.hop || 0), t = o.t || 0;
+  const sp = SPECIES[o.species] || SPECIES.cane;
   let base = F.base, ear = F.ear, light = F.light;
+  if (sp.pal) { base = sp.pal.base; ear = sp.pal.ear; light = sp.pal.light; }
   if (o.sick) { base = mixc(base, '#9ccc65', .38); ear = mixc(ear, '#7cb342', .3); light = mixc(light, '#dcedc8', .45); }
   if (o.coat) {
     const tint = o.coat === 'arcobaleno' ? hsl2hex((t * 70) % 360, .75, .66) : (COATS[o.coat] || o.coat);
@@ -146,13 +148,26 @@ function drawDog(c, o) {
     EO(c, cx - L(15), gy - L(24) + fl, L(7), L(11), '#fff', '#b8c7ff'); EO(c, cx + L(15), gy - L(24) + fl, L(7), L(11), '#fff', '#b8c7ff');
   }
 
+  if (sp.dragon) { // ali da draghetto
+    const fl = Math.sin(t * 5) * 2;
+    [-1, 1].forEach(sd => POLYO(c, [[cx + sd * L(8), gy - L(24)], [cx + sd * L(23), gy - L(36) + fl], [cx + sd * L(20), gy - L(23) + fl * .5], [cx + sd * L(14), gy - L(18)]], '#9b72e6'));
+  }
+
   /* coda */
   const wag = Math.sin(t * (o.tailSp || 6)) * (o.tailAmp ?? .5);
   let ang = (sad ? -25 : 50) + wag * 38, tx = cx + L(9) * fw, ty = gy - L(10);
-  for (let i = 0; i < 5; i++) {
-    const a = (ang + i * 9) * Math.PI / 180;
-    tx += Math.cos(a) * L(3); ty -= Math.sin(a) * L(3);
-    EO(c, tx, ty, L(2.6 - i * .22), L(2.6 - i * .22), i === 4 ? (F.star ? '#ffd35c' : light) : base);
+  const tstyle = sp.tail || 'curl';
+  if (tstyle === 'short') { EO(c, cx + L(10) * fw, gy - L(11) + wag * 2, L(3.2), L(3.2), light); }
+  else {
+    const n = { curl: 5, bushy: 4, flat: 4, thin: 7, spike: 6 }[tstyle], step = { curl: 3, bushy: 3.4, flat: 3.2, thin: 2.6, spike: 3.2 }[tstyle];
+    for (let i = 0; i < n; i++) {
+      const a = (ang + i * (tstyle === 'thin' ? 13 : 9)) * Math.PI / 180;
+      tx += Math.cos(a) * L(step); ty -= Math.sin(a) * L(step);
+      let r = { curl: 2.6 - i * .22, bushy: 3.9 - i * .15, flat: 3.6 - i * .55, thin: 1.7, spike: 2.6 - i * .3 }[tstyle], col = base;
+      if (i === n - 1) col = tstyle === 'bushy' ? (sp.tip || light) : tstyle === 'curl' ? (F.star ? '#ffd35c' : light) : base;
+      EO(c, tx, ty, L(r), L(r), col);
+    }
+    if (tstyle === 'spike') POLYO(c, [[tx - 2, ty - 1], [tx + L(7), ty - L(2)], [tx - 1, ty + 3]], '#ffd23f');
   }
 
   /* corpo */
@@ -170,14 +185,18 @@ function drawDog(c, o) {
   if (!o.paw) EO(c, cx + L(5.8) * fw, gy - L(2), L(4.2), L(2.4), light); else EO(c, cx + L(5.8) * fw, gy - L(2), L(4.2), L(2.4), light);
 
   /* orecchie a punta (dietro la testa) */
-  const earMode = F.ears;
+  const earMode = sp.ears || F.ears, eH = sp.earH || 1;
   const pointy = (side) => {
     const sx = side, y0 = hy - L(1) + (o.earDy || 0) * .3;
-    POLYO(c, [[cx + sx * L(13), y0], [cx + sx * L(11.5), y0 - L(17)], [cx + sx * L(3.5), y0 - L(8)]], ear);
-    POLY(c, [[cx + sx * L(11), y0 - L(3)], [cx + sx * L(10.4), y0 - L(11)], [cx + sx * L(6.4), y0 - L(6.5)]], '#f6a7b5');
+    POLYO(c, [[cx + sx * L(13), y0], [cx + sx * L(11.5), y0 - L(17) * eH], [cx + sx * L(3.5), y0 - L(8)]], ear);
+    POLY(c, [[cx + sx * L(11), y0 - L(3)], [cx + sx * L(10.4), y0 - L(11) * eH], [cx + sx * L(6.4), y0 - L(6.5)]], sp.earIn || '#f6a7b5');
   };
   if (earMode === 'pointy') { pointy(-1); pointy(1); }
   if (earMode === 'one') pointy(1);
+  if (earMode === 'round') [-1, 1].forEach(sd => { EO(c, cx + sd * L(10.5), hy - L(9.5), L(4.8), L(4.8), ear); E(c, cx + sd * L(10.5), hy - L(9), L(2.6), L(2.6), sp.earIn || '#f6a7b5'); });
+  if (earMode === 'long') [-1, 1].forEach(sd => { const sw = Math.round(Math.sin(t * 1.4 + sd) * 1) + (sad ? sd * 3 : 0); EO(c, cx + sd * L(6) + sw, hy - L(15) + (sad ? 6 : 0), L(3.9), L(11.5), base); E(c, cx + sd * L(6) + sw, hy - L(14) + (sad ? 6 : 0), L(2), L(8), ear); });
+  if (earMode === 'tuft') [-1, 1].forEach(sd => POLYO(c, [[cx + sd * L(12.5), hy - L(6)], [cx + sd * L(11.5), hy - L(16)], [cx + sd * L(4.5), hy - L(10)]], ear));
+  if (earMode === 'horn') [-1, 1].forEach(sd => { POLYO(c, [[cx + sd * L(10), hy - L(7)], [cx + sd * L(12.5), hy - L(18)], [cx + sd * L(4.5), hy - L(10)]], '#fff3b0'); POLYO(c, [[cx - L(2) + sd * L(2.5), hy - L(11)], [cx + sd * L(3), hy - L(16)], [cx + L(2) + sd * L(2.5), hy - L(11)]], '#ffd23f'); });
 
   /* testa */
   EO(c, cx, hy, L(14), L(12), base);
@@ -197,9 +216,18 @@ function drawDog(c, o) {
   if (earMode === 'floppy') floppy(1);
 
   /* muso */
-  EO(c, cx, hy + L(5.6), L(8.2), L(5.6), light);
-  EO(c, cx, hy + L(2.2), L(3.1), L(2.1), '#2a1720', '#2a1720');
-  R(c, cx - L(1.3), hy + L(1), 2, 1, '#8a7a8a');
+  const eyY = hy - L(2.6), eyL = cx - L(6.6), eyR = cx + L(6.6);
+  if (sp.owl) {
+    E(c, cx, hy + L(1), L(12.2), L(9.2), OUT); E(c, cx, hy + L(1), L(11.4), L(8.4), light);
+    [eyL, eyR].forEach(x => { EO(c, x, eyY, L(5.4), L(5.6), '#ffd23f'); });
+  } else {
+    EO(c, cx, hy + L(5.6), L(8.2), L(5.6), light);
+    if (sp.panda) [eyL, eyR].forEach(x => E(c, x, eyY + 1, L(4.3), L(5), '#23232b'));
+    EO(c, cx, hy + L(2.2), L(sp.panda || sp.nose === '#ff8fa8' ? 2.4 : 3.1), L(2.1), sp.nose || '#2a1720', sp.nose || '#2a1720');
+    R(c, cx - L(1.3), hy + L(1), 2, 1, '#8a7a8a');
+    if (sp.dragon) { R(c, cx - L(3), hy + L(2), 1, 1, '#1d4a30'); R(c, cx + L(2), hy + L(2), 1, 1, '#1d4a30'); }
+  }
+  if (sp.whisk) [-1, 1].forEach(sd => { R(c, cx + sd * L(9), hy + L(3), L(6) * sd < 0 ? -L(6) : L(6), 1, mixc(light, '#000000', .35)); R(c, cx + sd * L(9), hy + L(5.5), L(6) * sd < 0 ? -L(6) : L(6), 1, mixc(light, '#000000', .35)); });
 
   /* collo: accessori */
   const ny = hy + L(11.5);
@@ -271,6 +299,8 @@ function drawDog(c, o) {
   }
   if (o.tongue) { EO(c, cx + 1, ym + L(2.6), L(1.8), L(2.6), '#ff7a95', dk); R(c, cx + 1, ym + L(1.8), 1, L(3), '#d9506f'); }
   if (o.sick) { R(c, cx + L(2), ym, L(9), 2, '#eee'); R(c, cx + L(2) + L(9), ym - 1, 2, 4, '#ff4d4d'); } // termometro
+
+  if (sp.owl) POLYO(c, [[cx - L(3), hy + L(1.5)], [cx + L(3), hy + L(1.5)], [cx + L(3), hy + L(5)], [cx, hy + L(10.5)], [cx - L(3), hy + L(5)]], '#ffb02e');
 
   /* occhiali da sole */
   if (eq.face === 'shades') {
@@ -508,7 +538,7 @@ function drawGrave(c, t, name) {
    ============================================================ */
 function getPose(p, now, t) {
   const mood = getMood(p);
-  const o = { t, stage: p.stage, form: p.form, fat: p.fat, mood, equip: p.equip, coat: p.coat, eye: 'open', mouth: 'smile', tailSp: 6, tailAmp: .5, hop: 0, headDy: 0, earDy: 0, look: 0, blush: 0, paw: 0, chew: 0, tongue: 0, sick: p.sick, sweat: false };
+  const o = { t, stage: p.stage, form: p.form, fat: p.fat, mood, equip: p.equip, coat: p.coat, species: p.species, eye: 'open', mouth: 'smile', tailSp: 6, tailAmp: .5, hop: 0, headDy: 0, earDy: 0, look: 0, blush: 0, paw: 0, chew: 0, tongue: 0, sick: p.sick, sweat: false };
   const tf = {};
   const F = FORMS[p.form];
   switch (mood) {
