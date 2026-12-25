@@ -46,6 +46,10 @@ const GUIDE = [
     <div class="tomb">🎁 Scegli <b>1 di 3 eredità</b> per il prossimo uovo: un gene in più, un tratto, ossi, materiali, un accessorio, Cuori d'oro…</div>
     <div class="tomb">🌳 Spendi i Cuori nell'<b>Albero dell'Eredità</b>: potenziamenti <b>permanenti</b> (bisogni più lenti, più posti, più mutazioni, più ossi, esplorazioni migliori…).</div>
     <p class="hint">Più generazioni cresci, più la tua dinastia diventa forte. Ogni vita conta!</p>`],
+  ['📔', 'Collezione', () => `
+    <p>Tutto ciò che trovi viene registrato nell'<b>album 📔</b>: ritrovamenti (calzini, bastoni, farfalle…), materiali, accessori, specie, forme e mondi.</p>
+    <div class="tomb">🦴 Ogni nuova scoperta dà ossi. Ritrovamenti e materiali hanno 3 livelli ★: a 1, 10 e 50 esemplari.</div>
+    <p class="hint">Gli oggetti sconosciuti sono sagome nere ("???"): vai a scoprirli! Completa l'album per una medaglia speciale.</p>`],
   ['🛒', 'Negozio e ossi', () => `
     <p>Gli <b>ossi 🦴</b> si guadagnano con minigiochi, passeggiate, esplorazioni, desideri e bonus giornaliero. Si spendono nel <b>Negozio</b>: cibi, medicine e <b>accessori</b> (cappelli, occhiali, sciarpe…).</p>
     <p class="hint">Gli accessori sono tuoi per sempre e li indossi sull'animale selezionato. Ci sono anche 🏆 <b>Medaglie</b> da collezionare!</p>`],

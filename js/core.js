@@ -11,7 +11,7 @@ const Q = new URLSearchParams(location.search);
 const SPEED = +(Q.get('speed') || 1);        // ?speed=30 per provare tutto in fretta
 const DAY = 20;                              // minuti reali per "giorno" del cane
 const KEY = 'tamacane.v1';
-const BUILD = 4;                             // incrementa a ogni rilascio
+const BUILD = 5;                             // incrementa a ogni rilascio
 const STAGES = ['Uovo', 'Cucciolo', 'Giovane', 'Adulto', 'Anziano'];
 const STAGE_DAYS = [0, 0, 1, 3, 9];          // giorni a cui inizia ogni stadio
 const LIFE_BASE = 12;                        // giorni di vita base (+ gene vigore)
@@ -161,6 +161,9 @@ const ACHS = {
   allw:    ['👑', 'Signore dei mondi', 'Sblocca tutti i mondi.'],
   zoo5:    ['🦊', 'Piccolo zoo', 'Avere 5 specie diverse.'],
   zoo9:    ['🐲', 'Arca di Noè', 'Avere tutte e 9 le specie.'],
+  sock10:  ['🧦', 'Collezionista di calzini', 'Trova 10 calzini misteriosi.'],
+  album10: ['📔', 'Piccolo album', 'Riempi 10 pagine della collezione.'],
+  album:   ['📚', 'Collezione completa', 'Trova TUTTO nell\'album.'],
   tree5:   ['🌳', 'Radici profonde', 'Spendi 20 Cuori d\'oro nell\'Albero.'],
 };
 
@@ -191,10 +194,10 @@ function freshG() {
     v: 2, coins: 60, mats: {},
     inv: { apple: 0, bone: 0, steak: 0, pizza: 0, cake: 0, med: 1 },
     owned: {}, ach: {}, log: [], memorial: [], pending: [], heir: null,
-    meta: { species: {}, born: 0, adults: 0, passed: 0, legends: 0, essence: 0, spent: 0, tree: {}, gen: 0, wishes: 0, bestDays: 0 },
+    meta: { species: {}, forms: {}, born: 0, adults: 0, passed: 0, legends: 0, essence: 0, spent: 0, tree: {}, gen: 0, wishes: 0, bestDays: 0 },
     st: { pets: 0, walks: 0, meals: 0, cleaned: 0, games: 0, tricks: 0, earned: 0, baths: 0, meds: 0, expeds: 0, best: { catch: 0, simon: 0, cups: 0 } },
     worlds: { prato: freshWorld('prato') }, cw: 'prato', sel: 0,
-    last: Date.now(), bonusDay: '', sound: true, music: false, coddleAt: 0, guideSeen: false,
+    last: Date.now(), bonusDay: '', sound: true, music: false, coddleAt: 0, guideSeen: false, coll: {},
   });
 }
 /** G.pet = il cane selezionato (getter non serializzato) */
@@ -246,7 +249,7 @@ function load() {
     if (!d.v || d.v < 2) return migrate(d);
     const f = freshG(), g = Object.assign(f, d);
     g.st = Object.assign(f.st, d.st || {}); g.st.best = Object.assign(f.st.best, (d.st || {}).best || {});
-    g.inv = Object.assign(f.inv, d.inv || {}); g.meta = Object.assign(f.meta, d.meta || {}); g.meta.tree = d.meta && d.meta.tree || {}; g.meta.species = (d.meta && d.meta.species) || {};
+    g.inv = Object.assign(f.inv, d.inv || {}); g.meta = Object.assign(f.meta, d.meta || {}); g.meta.tree = d.meta && d.meta.tree || {}; g.meta.species = (d.meta && d.meta.species) || {}; g.meta.forms = (d.meta && d.meta.forms) || {}; g.coll = d.coll || {};
     g.worlds = d.worlds || f.worlds;
     for (const w of Object.values(g.worlds)) w.pets.forEach(p => { p.tricks = Object.assign({ sit: 0, paw: 0, spin: 0, dead: 0, dance: 0 }, p.tricks || {}); p.genes = Object.assign(rgenes(), p.genes || {}); p.species = p.species || 'cane'; p.equip = Object.assign({ head: null, face: null, neck: null }, p.equip || {}); p.traits = p.traits || []; });
     return wire(g);

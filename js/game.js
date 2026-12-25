@@ -57,7 +57,7 @@ function checkAch() {
   pets.forEach(([, p]) => {
     if (Object.values(p.tricks).every(v => v >= 1)) unlock('tricks');
     if (Object.values(p.tricks).some(v => v >= 3)) unlock('trick3');
-    if (p.stage >= 3) unlock('adult'); if (p.stage >= 4) unlock('senior'); if (p.form === 'leggenda') unlock('legend');
+    if (p.stage >= 3) { unlock('adult'); G.meta.forms[p.form] = 1; } if (p.stage >= 4) unlock('senior'); if (p.form === 'leggenda') unlock('legend');
     if (Object.values(p.genes).some(v => v >= 5)) unlock('gene5');
     if (p.coat === 'dorato' || p.coat === 'arcobaleno') unlock('mutant');
   });
@@ -70,7 +70,7 @@ function addCoins(n, quiet, raw) {
   if (!quiet && p) { SFX.coin(); for (let i = 0; i < Math.min(n, 6); i++) emit('coin', px(p) + rnd(-14, 14), GY - 40, rnd(-20, 20), rnd(-50, -25), 1.1, { g: 60 }); }
   checkAch(); renderHUD(); return n;
 }
-function addMat(id, n = 1) { G.mats[id] = (G.mats[id] || 0) + n; }
+function addMat(id, n = 1) { G.mats[id] = (G.mats[id] || 0) + n; collect('m_' + id, n); }
 
 /* ---------- desideri (opzionali, nessuna penalità) ---------- */
 const WISH = { food: ['🍎', 'Vorrei uno spuntino!', 'bone'], play: ['🎾', 'Giochiamo un po\'?', 'star'], pet: ['🤗', 'Voglio due coccole!', 'heart'], bath: ['🛁', 'Un bagnetto, magari?', 'drop'], trick: ['🎓', 'Facciamo un trucco!', 'note'], walk: ['🦮', 'Facciamo due passi?', 'coin'] };
@@ -166,7 +166,7 @@ function decideForm(p) {
 function evolveTo(p, ns, instant) {
   const apply = () => {
     p.stage = ns;
-    if (ns === 3) { p.form = decideForm(p); G.meta.adults++; if (p.form === 'leggenda') G.meta.legends++; logEv(`${p.name} è diventato ${FORMS[p.form].n}`); }
+    if (ns === 3) { p.form = decideForm(p); G.meta.forms[p.form] = 1; G.meta.adults++; if (p.form === 'leggenda') G.meta.legends++; logEv(`${p.name} è diventato ${FORMS[p.form].n}`); }
     evolving = false; save();
     if (isCur(p)) { const F = FORMS[p.form]; say(ns === 3 ? `Sono diventato un ${F.n}! ${F.e}` : ns === 2 ? 'Sto crescendo! 🌱' : 'Ora sono anziano… ma sempre un cucciolo dentro. 👴', 4500); }
     checkAch(); renderHUD();
@@ -407,12 +407,12 @@ function updateWalk(dt) {
 function walkEvent(e) {
   const w = V.walk;
   switch (e.kind) {
-    case 'coin': { const n = rint(3, 8); w.coins += n; w.notes.push(`Ha trovato ${n} ossi 🦴`); SFX.coin(); burst('coin', 70, 70, 5, 40, 1); say('Un tesoro! 🦴', 1800); break; }
-    case 'friend': w.happy += 10; w.notes.push('Ha incontrato un amico a quattro zampe 🐕'); SFX.yip(); burst('heart', 70, 62, 5, 30, 1.4); say('Ciao amico! 🐕', 2200); break;
-    case 'puddle': w.hyg -= 14; w.happy -= 4; w.notes.push('Ha pestato una pozzanghera 💦'); SFX.splash(); burst('drop', 70, 100, 8, 50, .9); say('Splash! 💦', 2000); break;
-    case 'butterfly': w.happy += 6; w.notes.push('Ha rincorso una farfalla 🦋'); SFX.yip(); say('Una farfalla! 🦋', 2000); break;
-    case 'sock': w.happy += 5; w.coins += 2; w.notes.push('Ha trovato un calzino misterioso 🧦'); say('Un calzino! Che tesoro! 🧦', 2400); SFX.ok(); break;
-    case 'stick': w.happy += 6; w.mat++; w.notes.push(`Ha trovato: ${MATS[WORLDS[G.cw].mat][1].toLowerCase()} ${MATS[WORLDS[G.cw].mat][0]}`); say('Che bella scoperta! 🌿', 2000); SFX.bark(); break;
+    case 'coin': { collect('bone'); const n = rint(3, 8); w.coins += n; w.notes.push(`Ha trovato ${n} ossi 🦴`); SFX.coin(); burst('coin', 70, 70, 5, 40, 1); say('Un tesoro! 🦴', 1800); break; }
+    case 'friend': collect('friend'); w.happy += 10; w.notes.push('Ha incontrato un amico a quattro zampe 🐕'); SFX.yip(); burst('heart', 70, 62, 5, 30, 1.4); say('Ciao amico! 🐕', 2200); break;
+    case 'puddle': collect('puddle'); w.hyg -= 14; w.happy -= 4; w.notes.push('Ha pestato una pozzanghera 💦'); SFX.splash(); burst('drop', 70, 100, 8, 50, .9); say('Splash! 💦', 2000); break;
+    case 'butterfly': collect('butterfly'); w.happy += 6; w.notes.push('Ha rincorso una farfalla 🦋'); SFX.yip(); say('Una farfalla! 🦋', 2000); break;
+    case 'sock': collect('sock'); w.happy += 5; w.coins += 2; w.notes.push('Ha trovato un calzino misterioso 🧦'); say('Un calzino! Che tesoro! 🧦', 2400); SFX.ok(); break;
+    case 'stick': collect('stick'); w.happy += 6; w.mat++; w.notes.push(`Ha trovato: ${MATS[WORLDS[G.cw].mat][1].toLowerCase()} ${MATS[WORLDS[G.cw].mat][0]}`); say('Che bella scoperta! 🌿', 2000); SFX.bark(); break;
   }
 }
 function endWalk() {

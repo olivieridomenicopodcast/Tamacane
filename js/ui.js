@@ -77,10 +77,10 @@ const ACTIONS = [
   { id: 'coddle', e: '💞', l: 'Coccole', c: '#ff8fab', fn: () => coddleAll() },
   { id: 'shop', e: '🛒', l: 'Negozio', c: '#f06595', fn: () => openShop() },
   { id: 'tree', e: '✨', l: 'Eredità', c: '#ffd43b', fn: () => openTree(), badge: () => availEss() },
-  { id: 'ach', e: '🏆', l: 'Medaglie', c: '#ffc233', fn: () => openAch() },
+  { id: 'coll', e: '📔', l: 'Collezione', c: '#ff9f43', fn: () => openAlbum() },
   { id: 'info', e: '📋', l: 'Scheda', c: '#74c0fc', fn: () => openInfo() },
 ];
-const FREE_ACTS = ['shop', 'ach', 'info', 'map', 'nest', 'tree'];
+const FREE_ACTS = ['shop', 'coll', 'info', 'map', 'nest', 'tree'];
 function renderActions() {
   $('#actions').innerHTML = ACTIONS.map(a => `<button class="act" data-a="${a.id}" style="--c:${a.c}"><span class="e">${a.e}</span><span class="l">${a.l}</span></button>`).join('');
   $$('#actions .act').forEach(b => b.addEventListener('click', () => { audio(); SFX.tap(); if (b.classList.contains('dis')) { return; } ACTIONS.find(a => a.id === b.dataset.a).fn(); }));
@@ -93,7 +93,7 @@ function updateActionStates() {
   ACTIONS.forEach(a => {
     const b = $(`.act[data-a="${a.id}"]`); if (!b) return;
     let dis = false;
-    if (MODE !== 'room' || evolving) dis = !['info', 'ach'].includes(a.id);
+    if (MODE !== 'room' || evolving) dis = !['info', 'ach', 'coll'].includes(a.id);
     else if (!p) dis = !FREE_ACTS.includes(a.id) && a.id !== 'clean';
     else if (p.stage === 0) dis = !FREE_ACTS.includes(a.id) && !['clean', 'coddle'].includes(a.id);
     else if (p.exp) dis = !FREE_ACTS.includes(a.id) && !['clean', 'coddle', 'explore'].includes(a.id);
@@ -186,7 +186,7 @@ function openInfo() {
       <div class="row" style="margin-top:8px"><button class="btn small alt" onclick="renamePet()">✏️ Rinomina</button></div>`;
   }
   openModal('📋 Scheda', `${petPart}
-    <div class="row"><button class="btn small" onclick="openGuide()">❓ Come si gioca</button></div>
+    <div class="row"><button class="btn small" onclick="openGuide()">❓ Come si gioca</button><button class="btn small alt" onclick="openAlbum()">📔 Collezione</button><button class="btn small alt" onclick="openAch()">🏆 Medaglie</button></div>
     <div class="sec">La tua dinastia</div>
     <div class="kv"><span>Cani nati</span><span>${G.meta.born}</span><span>Cresciuti</span><span>${G.meta.adults}</span><span>Congedati</span><span>${G.meta.passed}</span><span>Leggende</span><span>${G.meta.legends}</span><span>Vita più lunga</span><span>${G.meta.bestDays} giorni</span><span>Ossi guadagnati</span><span>🦴 ${G.st.earned}</span>
     <span>Pasti</span><span>${G.st.meals}</span><span>Coccole</span><span>${G.st.pets}</span><span>Esplorazioni</span><span>${G.st.expeds}</span><span>Minigiochi</span><span>${G.st.games}</span></div>

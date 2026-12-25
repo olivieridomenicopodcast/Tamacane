@@ -48,7 +48,7 @@ function updateCatch(dt) {
     if (it.y > GY - 46 && it.y < GY - 14 && Math.abs(it.x - C.x) < 14) {
       C.items.splice(i, 1); C.mouth = .25;
       const pts = it.kind === 'bone' ? 1 : it.kind === 'steak' ? 3 : it.kind === 'pepper' ? -3 : -2;
-      C.score = Math.max(0, C.score + pts);
+      C.score = Math.max(0, C.score + pts); collect(it.kind);
       if (pts > 0) { SFX.coin(); burst('star', it.x, it.y, 3, 24, .7); } else { SFX.bad(); burst('anger', it.x, it.y - 6, 1, 6, .7, { sc: 2 }); }
       emit('dot', it.x, it.y - 8, 0, -30, .7, { col: pts > 0 ? '#ffe14d' : '#ff6b6b', sc: 2 });
     } else if (it.y > GY + 6) C.items.splice(i, 1);

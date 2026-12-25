@@ -112,9 +112,9 @@ function returnExpedition(p, wid) {
   for (let i = 0; i < rolls; i++) if (Math.random() < .13 * luck) {
     const r = Math.random();
     if (r < .35) { const m = pick(Object.keys(MATS)); addMat(m, 2); loot.push(`✨ RARO: ${MATS[m][0]} 2 × ${MATS[m][1]}`); }
-    else if (r < .6) { const un = Object.keys(ITEMS).filter(k => !G.owned[k]); if (un.length) { const k = pick(un); G.owned[k] = 1; loot.push(`✨ RARO: accessorio ${ITEMS[k].e} ${ITEMS[k].n}!`); } else { G.coins += 40; loot.push('✨ RARO: 40 ossi extra'); } }
+    else if (r < .6) { const un = Object.keys(ITEMS).filter(k => !G.owned[k]); if (un.length) { const k = pick(un); G.owned[k] = 1; checkAlbum(); loot.push(`✨ RARO: accessorio ${ITEMS[k].e} ${ITEMS[k].n}!`); } else { G.coins += 40; loot.push('✨ RARO: 40 ossi extra'); } }
     else if (r < .9) { const f = pick(['steak', 'pizza', 'cake', 'bone']); G.inv[f] += 2; loot.push(`✨ RARO: ${FOODS[f].e} 2 × ${FOODS[f].n}`); }
-    else { G.meta.essence += 1; loot.push('✨ RARISSIMO: 1 💛 Cuore d\'oro!'); }
+    else { G.meta.essence += 1; collect('heart'); loot.push('✨ RARISSIMO: 1 💛 Cuore d\'oro!'); }
   }
   p.happy = clamp(p.happy + 12); p.love = clamp(p.love + 2); p.energy = clamp(p.energy - 6); p.activity += 1;
   (G.reports = G.reports || []).push({ name: p.name, tier: x, loot, world: ew });
