@@ -52,7 +52,7 @@ function syncPanel() {
   <input class="input" id="syTok" type="password" placeholder="ghp_… / github_pat_…" value="${esc(SY.token)}" style="font-size:14px;text-align:left">
   <div class="row" style="margin-top:8px"><button class="btn small alt" onclick="syncSetTok()">💾 Salva token</button>
   <button class="btn small" onclick="syncPush()">⬆️ Carica</button><button class="btn small" onclick="syncPull()">⬇️ Scarica</button>
-  <button class="btn small alt" onclick="SY.auto=!SY.auto;syncSave();openInfo()">${SY.auto ? '🔁 Auto: ON' : '🔁 Auto: OFF'}</button></div>
+  <button class="btn small alt" onclick="SY.auto=!SY.auto;syncSave();openModal('☁️ Sincronizzazione', syncPanel())">${SY.auto ? '🔁 Auto: ON' : '🔁 Auto: OFF'}</button></div>
   <p class="hint">${SY.lastSync ? 'Ultima sync: ' + new Date(SY.lastSync).toLocaleString('it-IT') : 'Mai sincronizzato'}${SY.gistId ? ' · Gist collegato' : ''}</p>`;
 }
 function syncSetTok() { SY.token = $('#syTok').value.trim(); SY.gistId = SY.token ? SY.gistId : ''; syncSave(); toast('☁️', SY.token ? 'Token salvato' : 'Token rimosso'); }

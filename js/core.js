@@ -11,7 +11,7 @@ const Q = new URLSearchParams(location.search);
 const SPEED = +(Q.get('speed') || 1);        // ?speed=30 per provare tutto in fretta
 const DAY = 20;                              // minuti reali per "giorno" del cane
 const KEY = 'tamacane.v1';
-const BUILD = 3;                             // incrementa a ogni rilascio
+const BUILD = 4;                             // incrementa a ogni rilascio
 const STAGES = ['Uovo', 'Cucciolo', 'Giovane', 'Adulto', 'Anziano'];
 const STAGE_DAYS = [0, 0, 1, 3, 9];          // giorni a cui inizia ogni stadio
 const LIFE_BASE = 12;                        // giorni di vita base (+ gene vigore)
