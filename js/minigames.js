@@ -59,7 +59,7 @@ function updateCatch(dt) {
 }
 function endCatch(quit) {
   if (!C || C.over) return; C.over = true; const sc = C.score; C = null;
-  overlayOff(); MODE = 'room'; V.x = 80; V.tx = 80;
+  overlayOff(); MODE = 'room'; G.pet._tx = 80;
   minigameReward('catch', sc, quit ? Math.floor(sc / 4) : Math.floor(sc / 2) + (sc > 5 ? 1 : 0), '🏀 Prendi al volo');
 }
 function drawCatch(c, t, now) {
@@ -70,7 +70,7 @@ function drawCatch(c, t, now) {
     else if (it.kind === 'pepper') bmp(c, 'pepper', it.x - 5, it.y - 7, 2);
     else bmp(c, 'sock', it.x - 6, it.y - 7, 2);
   });
-  const p = G.pet, o = getPose(now, t).o;
+  const o = getPose(G.pet, now, t).o;
   o.mouth = C.mouth > 0 ? 'open' : 'smile'; o.chew = 0; o.eye = C.mouth > 0 ? 'happy' : 'wide'; o.hop = Math.abs(Math.sin(t * 14)) * (C.dir || Math.abs(C.target - C.x) > 2 ? 2 : 0);
   o.tailSp = 14; o.tailAmp = 1; o.look = Math.sign(C.target - C.x);
   E(c, C.x, GY + 1, 15, 3, 'rgba(0,0,0,.25)'); drawDog(SC, o); blit(c, SPR, C.x, GY + 2, {});

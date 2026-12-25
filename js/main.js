@@ -1,50 +1,53 @@
 'use strict';
 /* ============================================================
-   CICLO PRINCIPALE, DISEGNO DELLA SCENA, INPUT, AVVIO
+   CICLO PRINCIPALE, SCENA, INPUT, AVVIO
    ============================================================ */
 const cv = $('#scr'), ctx = cv.getContext('2d');
 ctx.imageSmoothingEnabled = false;
-let lastFrame = performance.now(), zzzT = 0, flyT = 0;
+let lastFrame = performance.now();
 
 function update(dt, ts) {
   updateParts(dt);
-  if (!G.pet) return;
-  const p = G.pet;
+  if (!G || !G.worlds) return;
   if (MODE === 'walk') updateWalk(dt);
   if (MODE === 'catch') updateCatch(dt);
-  if (MODE === 'room' && p.stage > 0 && !G.dead) {
-    const dx = V.tx - V.x; V.moving = Math.abs(dx) > 1.2;
-    V.x += Math.sign(dx) * Math.min(Math.abs(dx), 34 * dt);
-    if (!animBusy() && !p.sleeping && ts > V.nextWander) { V.tx = rint(52, 108); V.nextWander = ts + rnd(3500, 8500); }
-    if (p.sleeping) { zzzT -= dt; if (zzzT <= 0) { zzzT = 1.8; emit('z', V.x + 12, GY - 44, 5, -9, 2.2, { sc: 2 }); } }
-    if (p.poops.length >= 2) { flyT -= dt; if (flyT <= 0) { flyT = .5; const q = pick(p.poops); emit('dot', q.x + rnd(-3, 3), GY - 14, rnd(-2, 2), -14, 1, { col: '#8bc34a', sc: 1 }); } }
-  }
+  if (MODE !== 'room') return;
+  const w = curW();
+  w.pets.forEach((p, i) => {
+    rt(p, i);
+    if (p.stage === 0 || p.exp) return;
+    const dx = p._tx - p._x, dy = p._ty - p._y, dist = Math.hypot(dx, dy);
+    p._mv = dist > 1.2;
+    if (p._mv) { const s = Math.min(dist, 34 * dt); p._x += dx / dist * s; p._y += dy / dist * s; }
+    if (p._eat && !p._mv && !petBusy(p)) { p._eat = false; if (w.bowl > 0 && p.full < 85) autoEat(p, w); }
+    if (!petBusy(p) && !p.sleeping && !p._eat && !evolving && V.tub !== p && ts > p._nw) { p._tx = rint(28, 132); p._ty = GY - rint(0, 6); p._nw = ts + rnd(4500, 11000); }
+    if (p.sleeping) { p._z = (p._z || 0) - dt; if (p._z <= 0) { p._z = 2; emit('z', p._x + 12, p._y - 44, 5, -9, 2.2, { sc: 2 }); } }
+  });
+  if (w.poops.length >= 2) { V.fl = (V.fl || 0) - dt; if (V.fl <= 0) { V.fl = .6; const q = pick(w.poops); emit('dot', q.x + rnd(-3, 3), GY - 14, rnd(-2, 2), -14, 1, { col: '#8bc34a', sc: 1 }); } }
 }
 
-function drawDogAt(c, x, y, t, tsNow, extra = {}) {
-  const { o, tf } = getPose(tsNow, t);
-  Object.assign(o, extra);
-  const moving = MODE === 'room' && V.moving && !G.pet.sleeping;
-  if (moving) o.hop = Math.max(o.hop || 0, Math.abs(Math.sin(t * 11)) * 3);
+function drawPet(c, p, x, y, t, ts, extra) {
+  const { o, tf } = getPose(p, ts, t);
+  if (extra) Object.assign(o, extra);
+  if (MODE === 'room' && p._mv && !p.sleeping) o.hop = Math.max(o.hop || 0, Math.abs(Math.sin(t * 11 + x)) * 3);
   drawDog(SC, o);
-  const hop = o.hop || 0;
-  E(c, x + (tf.dx || 0), y + 1, 14 - hop * .5, 3, 'rgba(0,0,0,.25)');
+  E(c, x + (tf.dx || 0), y + 1, 14 - (o.hop || 0) * .5, 3, 'rgba(0,0,0,.25)');
   blit(c, SPR, x + (tf.dx || 0), y + 2, tf);
 }
 
 function draw(ts) {
   const c = ctx, t = ts / 1000, hr = hourNow();
   c.clearRect(0, 0, W, H);
-  if (!G.pet) { drawRoomBG(c, t, G.room, hr, weather); drawBed(c, 34, 104); return; }
-  const p = G.pet;
+  if (!G || !G.worlds) return;
+  const p = G.pet, w = curW();
 
-  if (MODE === 'walk' && V.walk) {
-    const w = V.walk; drawOutdoor(c, w.scroll, t, hr, weather);
-    w.ents.forEach(e => {
+  if (MODE === 'walk' && V.walk && p) {
+    const wk = V.walk; drawOutdoor(c, wk.scroll, t, hr, weather);
+    wk.ents.forEach(e => {
       const y = 100 + e.dy, a = e.done ? clamp(1 + e.dy / 30, 0, 1) : 1; c.globalAlpha = a;
-      if (e.kind === 'coin') { drawFood(c, 'bone', e.x, y + Math.sin(t * 6) * 2); }
+      if (e.kind === 'coin') drawFood(c, 'bone', e.x, y + Math.sin(t * 6) * 2);
       else if (e.kind === 'puddle') { E(c, e.x, 106, 11, 3, '#6aa8e8'); E(c, e.x - 2, 105, 5, 1, '#a8d4ff'); }
-      else if (e.kind === 'butterfly') { const fl = Math.sin(t * 20) > 0 ? 3 : 1; E(c, e.x - 2, 70 + Math.sin(t * 3) * 6 + e.dy, fl, 3, '#ff7aa8'); E(c, e.x + 2, 70 + Math.sin(t * 3) * 6 + e.dy, fl, 3, '#ff7aa8'); R(c, e.x, 69 + Math.sin(t * 3) * 6 + e.dy, 1, 4, OUT); }
+      else if (e.kind === 'butterfly') { const fl = Math.sin(t * 20) > 0 ? 3 : 1, by = 70 + Math.sin(t * 3) * 6 + e.dy; E(c, e.x - 2, by, fl, 3, '#ff7aa8'); E(c, e.x + 2, by, fl, 3, '#ff7aa8'); R(c, e.x, by - 1, 1, 4, OUT); }
       else if (e.kind === 'sock') bmp(c, 'sock', e.x - 6, y - 12, 2);
       else if (e.kind === 'stick') { R(c, e.x - 8, y - 4, 16, 3, '#8a5a2b'); R(c, e.x - 3, y - 7, 2, 4, '#8a5a2b'); R(c, e.x + 4, y - 6, 2, 3, '#8a5a2b'); }
       else if (e.kind === 'friend') {
@@ -53,64 +56,52 @@ function draw(ts) {
       }
       c.globalAlpha = 1;
     });
-    drawDogAt(c, 56, GY, t, ts, { hop: Math.abs(Math.sin(t * 10)) * 4, tailSp: 14, tailAmp: 1, eye: 'happy', tongue: 1 });
+    drawPet(c, p, 56, GY, t, ts, { hop: Math.abs(Math.sin(t * 10)) * 4, tailSp: 14, tailAmp: 1, eye: 'happy', tongue: 1 });
     drawParts(c); tintDay(c, hr);
-    const pr = clamp((now() - w.t0) / w.dur, 0, 1); R(c, 20, 114, 120, 3, '#0006'); R(c, 20, 114, 120 * pr, 3, '#ffe14d');
+    const pr = clamp((now() - wk.t0) / wk.dur, 0, 1); R(c, 20, 114, 120, 3, '#0006'); R(c, 20, 114, 120 * pr, 3, '#ffe14d');
     return;
   }
-  if (MODE === 'catch') {
-    drawOutdoor(c, 0, t, hr, weather); drawCatch(c, t, ts); drawParts(c); tintDay(c, hr); return;
-  }
+  if (MODE === 'catch') { drawOutdoor(c, 0, t, hr, weather); drawCatch(c, t, ts); drawParts(c); tintDay(c, hr); return; }
 
-  /* ---- stanza ---- */
-  drawRoomBG(c, t, G.room, hr, weather);
+  /* ---- il mondo ---- */
+  drawWorldBG(c, t, G.cw, hr, weather);
   drawBed(c, 34, 104);
-  const eating = A && A.type === 'eat' && ts_now() < A.t0 + A.dur;
-  drawBowl(c, 122, 107, 1);
-  p.poops.forEach((q, i) => {
+  drawBowl(c, 122, 107, w.bowl / bowlMax());
+  w.poops.forEach((q, i) => {
     bmp(c, 'poop', q.x - 4, 104 - (q.x * 7 % 6), 1);
-    if (p.poops.length >= 2) { const fx = q.x + Math.cos(t * 3 + i) * 6, fy = 96 + Math.sin(t * 4 + i) * 3 - (q.x * 7 % 6); bmp(c, 'fly', fx - 1, fy, 1); }
+    if (w.poops.length >= 2) bmp(c, 'fly', q.x + Math.cos(t * 3 + i) * 6 - 1, 96 + Math.sin(t * 4 + i) * 3 - (q.x * 7 % 6), 1);
   });
-
-  if (G.dead) {
-    drawGrave(c, t, p.name);
-    const rise = (t * 6) % 70;
-    c.globalAlpha = .85; drawDogAt(c, 100, 92 - Math.min(40, rise * .4) + Math.sin(t * 2) * 2, t, ts, { angel: true, hop: 0 }); c.globalAlpha = 1;
-    drawParts(c); return;
-  }
-  if (p.stage === 0) {
-    const sh = V.hatchShake && ts_now() - V.hatchShake < 300;
-    drawEgg(c, 80, 88, p.eggTaps, EGG_NEED, t, p.eggHue, sh);
-    drawParts(c);
-    if (hr >= 21 || hr < 6) { c.fillStyle = 'rgba(10,10,60,.25)'; c.fillRect(0, 0, W, H); }
-    return;
-  }
-
-  const tubOn = V.tub;
-  if (tubOn) { EO(c, V.x, GY - 1, 25, 8, '#8fd4ff'); E(c, V.x, GY - 2, 21, 5, '#cfeeff'); }
-  if (V.food && A && A.type === 'eat') {
-    const k = (ts_now() - A.t0) / A.dur;
-    if (k < .82) { const fy = k < .18 ? lerp(30, 100, k / .18) : 100; drawFood(c, V.food.id, 122, fy); }
-  }
-  drawDogAt(c, V.x, GY, t, ts);
-  if (tubOn) {
-    EO(c, V.x, GY + 4, 25, 6, '#8fd4ff'); R(c, V.x - 26, GY - 5, 52, 9, '#8fd4ff'); E(c, V.x, GY + 4, 24, 5, '#8fd4ff'); R(c, V.x - 22, GY - 4, 44, 2, '#e6f7ff');
-    E(c, V.x, GY - 6, 23, 3, '#cfeeff'); for (let i = 0; i < 5; i++) E(c, V.x - 18 + i * 9, GY - 8 + (i % 2), 3, 2, '#fff');
-  }
-  if (V.ball && A && A.type === 'ball') {
-    const ts2 = (ts_now() - A.t0) / 1000, bx = V.x + Math.sin(ts2 * 5) * 46, by = GY - 6 - Math.abs(Math.cos(ts2 * 5)) * 30;
-    EO(c, bx, by, 3, 3, '#ff5d73'); R(c, bx - 1, by - 1, 1, 1, '#fff'); E(c, bx, GY + 2, 3, 1, 'rgba(0,0,0,.25)');
-  }
-  if (p.call && !p.sleeping) { // punto esclamativo
-    const by = GY - 62 + Math.sin(t * 8) * 2, bx = V.x + 24;
-    EO(c, bx, by, 5, 5, '#ff4d5e'); R(c, bx - 1, by - 3, 2, 4, '#fff'); R(c, bx - 1, by + 2, 2, 1, '#fff');
-  }
+  const vis = w.pets.filter(q => !q.exp).sort((a, b) => (a._y || 0) - (b._y || 0));
+  vis.forEach(q => {
+    rt(q, w.pets.indexOf(q));
+    if (q.stage === 0) { drawEgg(c, q._x, q._y - 20, q.eggTaps, EGG_NEED, t, q.eggHue, q._shake && ts - q._shake < 300); return; }
+    const tub = V.tub === q;
+    if (tub) { EO(c, q._x, q._y - 1, 25, 8, '#8fd4ff'); E(c, q._x, q._y - 2, 21, 5, '#cfeeff'); }
+    if (q._food && q._an && q._an.type === 'eat') {
+      const k = (ts - q._an.t0) / q._an.dur;
+      if (k < .82) { const fy = k < .18 ? lerp(q._y - 70, q._y - 2, k / .18) : q._y - 2; drawFood(c, q._food, q._x + 24, fy); }
+    }
+    drawPet(c, q, q._x, q._y, t, ts);
+    if (tub) {
+      const x = q._x, y = q._y; EO(c, x, y + 4, 25, 6, '#8fd4ff'); R(c, x - 26, y - 5, 52, 9, '#8fd4ff'); E(c, x, y + 4, 24, 5, '#8fd4ff'); R(c, x - 22, y - 4, 44, 2, '#e6f7ff');
+      E(c, x, y - 6, 23, 3, '#cfeeff'); for (let i = 0; i < 5; i++) E(c, x - 18 + i * 9, y - 8 + (i % 2), 3, 2, '#fff');
+    }
+    if (V.ball && V.ball.p === q && q._an && q._an.type === 'ball') {
+      const ts2 = (ts - q._an.t0) / 1000, bx = q._x + Math.sin(ts2 * 5) * 46, by = q._y - 6 - Math.abs(Math.cos(ts2 * 5)) * 30;
+      EO(c, bx, by, 3, 3, '#ff5d73'); R(c, bx - 1, by - 1, 1, 1, '#fff'); E(c, bx, q._y + 2, 3, 1, 'rgba(0,0,0,.25)');
+    }
+    if (q.wish && !q.sleeping) { // nuvoletta del desiderio
+      const bx = q._x + 17, by = q._y - 56 + Math.sin(t * 3 + q._x) * 2;
+      EO(c, bx, by, 6, 5, '#fff'); E(c, bx - 6, by + 7, 1.5, 1.5, '#fff'); bmp(c, WISH[q.wish.t][2], bx - bmpW(WISH[q.wish.t][2]) / 2, by - bmpH(WISH[q.wish.t][2]) / 2, 1);
+    }
+    if (w.pets.length > 1 && q === p) { const sx = q._x, sy = q._y - (q.stage === 0 ? 46 : 66) + Math.sin(t * 5) * 2; POLYO(c, [[sx - 4, sy - 5], [sx + 4, sy - 5], [sx, sy]], '#ffcf3d'); }
+  });
   drawParts(c);
-  if (p.sleeping) { c.fillStyle = 'rgba(6,8,44,.52)'; c.fillRect(0, 0, W, H); const g = c.createRadialGradient(34, 100, 2, 34, 100, 40); }
-  else if (hr >= 21 || hr < 6) { c.fillStyle = 'rgba(14,16,70,.18)'; c.fillRect(0, 0, W, H); }
+  const live = w.pets.filter(q => q.stage > 0 && !q.exp);
+  if (live.length && live.every(q => q.sleeping)) { c.fillStyle = 'rgba(6,8,44,.5)'; c.fillRect(0, 0, W, H); }
+  else if (hr >= 21 || hr < 6) { c.fillStyle = 'rgba(14,16,70,.16)'; c.fillRect(0, 0, W, H); }
   else if (hr >= 18 && hr < 21) { c.fillStyle = 'rgba(255,130,60,.08)'; c.fillRect(0, 0, W, H); }
 }
-const ts_now = () => performance.now();
 
 function frame(ts) {
   const dt = Math.min(.05, (ts - lastFrame) / 1000); lastFrame = ts;
@@ -123,22 +114,21 @@ function logicalPos(e) { const r = cv.getBoundingClientRect(); return [(e.client
 cv.addEventListener('pointerdown', e => {
   audio(); const [x, y] = logicalPos(e);
   if (MODE === 'catch' && C) { C.target = clamp(x, 14, 146); return; }
-  if (MODE !== 'room' || !G.pet || G.dead) return;
-  const p = G.pet;
-  if (p.stage === 0) { if (Math.abs(x - 80) < 24 && y > 60 && y < 112) tapEgg(); return; }
-  // tocca una cacca per raccoglierla
-  const i = p.poops.findIndex(q => Math.abs(q.x - x) < 8 && y > 90 && y < 112);
-  if (i >= 0 && !p.sleeping) { const q = p.poops.splice(i, 1)[0]; p.hyg = clamp(p.hyg + 8); G.st.cleaned++; burst('spark', q.x, GY - 6, 4, 26, .8); SFX.ok(); checkAch(); renderHUD(); return; }
-  if (Math.abs(x - V.x) < 24 && y > GY - 60 && y < GY + 4) petDog();
+  if (MODE !== 'room' || !G.worlds) return;
+  const w = curW();
+  const hits = w.pets.map((q, i) => [q, i]).filter(([q]) => !q.exp && Math.abs(x - q._x) < (q.stage === 0 ? 18 : 20) && y > q._y - (q.stage === 0 ? 46 : 58) && y < q._y + 5).sort((a, b) => b[0]._y - a[0]._y);
+  if (hits.length) { const [q, i] = hits[0]; if (i !== G.sel) { selectPet(i); if (q.stage === 0) tapEgg(q); } else petDog(q); return; }
+  const k = w.poops.findIndex(q => Math.abs(q.x - x) < 8 && y > 90 && y < 114);
+  if (k >= 0) { const q = w.poops.splice(k, 1)[0]; w.pets.forEach(a => { a.hyg = clamp(a.hyg + 6); }); G.st.cleaned++; burst('spark', q.x, GY - 6, 4, 26, .8); SFX.ok(); checkAch(); renderHUD(); }
 });
-cv.addEventListener('pointermove', e => { if (MODE === 'catch' && C && e.buttons) C.target = clamp(logicalPos(e)[0], 14, 146); if (MODE === 'catch' && C && e.pointerType === 'mouse') C.target = clamp(logicalPos(e)[0], 14, 146); });
-
+cv.addEventListener('pointermove', e => { if (MODE === 'catch' && C && (e.buttons || e.pointerType === 'mouse')) C.target = clamp(logicalPos(e)[0], 14, 146); });
+$('#herd').addEventListener('click', e => { const b = e.target.closest('.hchip'); if (!b) return; const i = +b.dataset.i; if (i === G.sel) openInfo(); else selectPet(i); });
+$('#worldBtn').addEventListener('click', () => { if (MODE === 'room') openMap(); });
 $('#modalClose').addEventListener('click', () => closeModal());
 $('#modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeModal(); });
 window.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 $('#btnSound').addEventListener('click', () => { G.sound = !G.sound; save(); renderHUD(); if (G.sound) SFX.ok(); });
 $('#btnMusic').addEventListener('click', () => { audio(); setMusic(!G.music); save(); renderHUD(); });
-$('#petName').addEventListener('click', () => { if (G.pet && !G.dead && !modalOpen()) renamePet(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { lastTick = performance.now(); } });
 window.addEventListener('beforeunload', save);
 document.addEventListener('pointerdown', () => audio(), { once: true });
@@ -146,28 +136,28 @@ document.addEventListener('pointerdown', () => audio(), { once: true });
 /* ---------- avvio ---------- */
 function todayStr() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
 function init() {
-  G = load() || freshG();
+  G = load() || freshG(); G.reports = G.reports || [];
   buildStats(); renderActions();
-  if (G.music) { /* serve un gesto dell'utente per l'audio: riparte al primo tocco */ const m = G.music; G.music = false; document.addEventListener('pointerdown', () => setMusic(m), { once: true }); }
-  if (!G.pet) { renderHUD0(); openIntro(true); }
+  if (G.music) { const m = G.music; G.music = false; document.addEventListener('pointerdown', () => setMusic(m), { once: true }); }
+  Object.values(G.worlds).forEach(w => w.pets.forEach((p, i) => rt(p, i)));
+  if (!allPets().length && !G.meta.born && !G.pending.length) { renderHUD(); openIntro(); }
   else {
     const off = offlineCatchUp();
-    if (G.dead) { setTimeout(() => openDeathModal(), 600); }
+    if (!allPets().length && !G.pending.length) { spawnEgg(G.cw, []); }
     renderHUD();
     const today = todayStr(); let bonus = 0;
-    if (G.bonusDay !== today && !G.dead) { G.bonusDay = today; bonus = 10; G.coins += bonus; }
+    if (G.bonusDay !== today) { G.bonusDay = today; bonus = 10; G.coins += bonus; }
     if (off || bonus) {
       const lines = [];
-      if (off) { const h = Math.floor(off.away / 60), m = Math.floor(off.away % 60); lines.push(`Sei stato via ${h ? h + ' h ' : ''}${m} min. ${G.pet.name} ti ha aspettato (un po' più affamato e meno felice).`); }
+      if (off) { const h = Math.floor(off.away / 60), m = Math.floor(off.away % 60); lines.push(`Sei stato via ${h ? h + ' h ' : ''}${m} min. La tua mandria ha vissuto in tranquillità (e un po\' è cresciuta!).`); }
       if (bonus) lines.push(`🎁 Bonus giornaliero: <b>+${bonus} ossi</b>!`);
       openModal('👋 Bentornato!', `<div class="center"><div class="big">🐶</div><p>${lines.join('</p><p>')}</p><button class="btn" onclick="closeModal()">Eccomi!</button></div>`);
     }
     save();
   }
-  V.nextThink = performance.now() + 8000; V.nextWander = performance.now() + 3000;
+  V.nextThink = performance.now() + 8000;
   setInterval(tick, 1000);
   requestAnimationFrame(frame);
 }
-function renderHUD0() { $('#petName').textContent = '—'; $('#stageChip').textContent = 'Uovo'; $('#coinChip').textContent = '🦴 ' + G.coins; }
 init();
-window.tama = { get G() { return G; }, advance, V, feed, evolveTo, die, unlock, say, addCoins, startWalk, startCatch, startSimon, startCups, openShop, openInfo, openAch, hatch };
+window.tama = { get G() { return G; }, advance, V, feed, evolveTo, passAway, unlock, say, addCoins, startWalk, startCatch, startSimon, startCups, openShop, openInfo, openAch, openMap, openNest, openTree, spawnEgg, hatch, tick, switchWorld, sendExpedition };

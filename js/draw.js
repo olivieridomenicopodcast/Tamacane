@@ -34,6 +34,10 @@ function POLYO(c, pts, fill, out = OUT) {
   [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => POLY(c, pts.map(p => [p[0] + dx, p[1] + dy]), out));
   POLY(c, pts, fill);
 }
+function hsl2hex(h, s, l) {
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return '#' + [f(0), f(8), f(4)].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+}
 function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
 function mixc(a, b, t) {
   const x = hex2rgb(a), y = hex2rgb(b);
@@ -127,6 +131,10 @@ function drawDog(c, o) {
   const cx = 48, gy = 90 - Math.round(o.hop || 0), t = o.t || 0;
   let base = F.base, ear = F.ear, light = F.light;
   if (o.sick) { base = mixc(base, '#9ccc65', .38); ear = mixc(ear, '#7cb342', .3); light = mixc(light, '#dcedc8', .45); }
+  if (o.coat) {
+    const tint = o.coat === 'arcobaleno' ? hsl2hex((t * 70) % 360, .75, .66) : (COATS[o.coat] || o.coat);
+    base = mixc(base, tint, .42); ear = mixc(ear, tint, .3); light = mixc(light, tint, .2);
+  }
   if (st === 4) light = mixc(light, '#cdd3d8', .55);
   const fw = clamp(1 + ((o.fat ?? 40) - 40) / 140, .86, 1.32);
   const sad = o.mood === 'sad' || o.mood === 'sick';
@@ -498,9 +506,9 @@ function drawGrave(c, t, name) {
 /* ============================================================
    POSA DEL CANE (in base a stato e animazione)
    ============================================================ */
-function getPose(now, t) {
-  const p = G.pet, mood = getMood();
-  const o = { t, stage: p.stage, form: p.form, fat: p.fat, mood, equip: G.equip, eye: 'open', mouth: 'smile', tailSp: 6, tailAmp: .5, hop: 0, headDy: 0, earDy: 0, look: 0, blush: 0, paw: 0, chew: 0, tongue: 0, sick: p.sick, sweat: false };
+function getPose(p, now, t) {
+  const mood = getMood(p);
+  const o = { t, stage: p.stage, form: p.form, fat: p.fat, mood, equip: p.equip, coat: p.coat, eye: 'open', mouth: 'smile', tailSp: 6, tailAmp: .5, hop: 0, headDy: 0, earDy: 0, look: 0, blush: 0, paw: 0, chew: 0, tongue: 0, sick: p.sick, sweat: false };
   const tf = {};
   const F = FORMS[p.form];
   switch (mood) {
@@ -515,7 +523,7 @@ function getPose(now, t) {
   if (F && F.lazy && mood === 'neutral') { o.eye = 'half'; }
   if (mood !== 'sleep' && mood !== 'dead' && (t % 4.2) > 4.05) o.eye = 'closed';   // blink
 
-  const a = A && now < A.t0 + A.dur ? A : null;
+  const a = p._an && now < p._an.t0 + p._an.dur ? p._an : null;
   if (a) {
     const k = (now - a.t0) / a.dur, ts = (now - a.t0) / 1000;
     const y = a.type;
@@ -546,13 +554,66 @@ function getPose(now, t) {
   }
   return { o, tf };
 }
-function getMood() {
-  const p = G.pet;
-  if (G.dead) return 'dead';
+function getMood(p) {
   if (p.sleeping) return 'sleep';
   if (p.sick) return 'sick';
-  if (p.happy < 30 || p.full < 22 || p.hyg < 20) return 'sad';
+  if (p.happy < 28 || p.full < 18 || p.hyg < 15) return 'sad';
   if (p.energy < 22) return 'tired';
   if (p.happy > 72 && p.full > 45 && p.hyg > 40) return 'happy';
   return 'neutral';
+}
+
+
+/* ============================================================
+   SCENARI DEI MONDI
+   ============================================================ */
+function drawWorldBG(c, t, wid, hr, weather) {
+  const night = hr >= 20.5 || hr < 6.5;
+  switch (wid) {
+    case 'prato': drawOutdoor(c, t * 3, t, hr, weather); break;
+    case 'mattoncini': drawRoomBG(c, t, 'mattoncini', hr, weather); break;
+    case 'studio': drawRoomBG(c, t, 'studio', hr, weather); break;
+    case 'spazio': drawRoomBG(c, t, 'stelle', hr, weather);
+      E(c, 120, 30, 9, 9, '#7fe3ff'); E(c, 117, 27, 3, 2, '#d6f7ff'); E(c, 120, 30, 15, 2, 'rgba(255,255,255,.45)');
+      ((x, y) => { R(c, x, y, 6, 1, '#ffffff'); R(c, x - 3, y + 1, 3, 1, '#ffffff66'); })(30 + (t * 20) % 130, 8 + (t * 3) % 20); break;
+    case 'foresta': {
+      for (let i = 0; i < 8; i++) R(c, 0, i * 11, W, 12, mixc(night ? '#10261f' : '#356f50', night ? '#1b4a38' : '#92d28a', i / 7));
+      if (!night) for (let k = 0; k < 3; k++) { c.globalAlpha = .16; POLY(c, [[30 + k * 45, 0], [40 + k * 45, 0], [62 + k * 45, FLOOR], [38 + k * 45, FLOOR]], '#fff8c0'); c.globalAlpha = 1; }
+      [6, 50, 96, 140].forEach((x, i) => { R(c, x, 0, 13, FLOOR, '#6b4a2e'); R(c, x + 9, 0, 4, FLOOR, '#563a22'); for (let y = 6; y < FLOOR; y += 14) R(c, x + 2 + (y % 3), y, 1, 6, '#563a22'); E(c, x + 6, 6 + (i % 2) * 6, 20, 13, night ? '#1f5a3a' : '#2f8a4f'); E(c, x - 4, 4, 11, 8, night ? '#2a7048' : '#46a864'); });
+      R(c, 0, FLOOR, W, 36, '#4d8a4a'); for (let i = 0; i < 14; i++) E(c, (i * 31) % 160, FLOOR + 6 + (i * 11) % 28, 8, 2, '#427a41');
+      [[24, 100], [132, 96], [84, 112]].forEach(([x, y]) => { R(c, x - 1, y, 3, 5, '#fff1d6'); E(c, x, y, 5, 3.4, '#e5484d'); R(c, x - 2, y - 1, 1, 1, '#fff'); R(c, x + 1, y, 1, 1, '#fff'); });
+      if (night) for (let i = 0; i < 9; i++) { const fx = (i * 41 + Math.sin(t + i) * 12 + 160) % 160, fy = 30 + (i * 17) % 50 + Math.cos(t * 1.3 + i) * 5; if (((t * 2 + i) | 0) % 3) R(c, fx, fy, 2, 2, '#fff7a0'); }
+      break; }
+    case 'spiaggia': {
+      skyBands(c, 0, 0, W, 54, hr); sunMoon(c, 96, 2, 58, 34, hr, t); clouds(c, 0, 10, W, t, weather, hr);
+      for (let i = 0; i < 6; i++) R(c, 0, 52 + i * 5, W, 6, mixc(night ? '#183a70' : '#3fb0e0', night ? '#0f2a58' : '#1d86c4', i / 5));
+      for (let x = 0; x < W; x += 6) { R(c, x + ((t * 6) % 6), 58 + (x / 6 % 3) * 5, 4, 1, 'rgba(255,255,255,.7)'); }
+      R(c, 0, FLOOR - 4, W, 4, 'rgba(255,255,255,.8)');
+      R(c, 0, FLOOR, W, 36, night ? '#c9aa68' : '#f4d58a'); for (let i = 0; i < 30; i++) R(c, (i * 37) % 160, FLOOR + 3 + (i * 13) % 32, 1, 1, '#d9b768');
+      R(c, 14, 30, 5, 56, '#8a5a2b'); R(c, 16, 30, 2, 56, '#6b4420');
+      [[-1, -3], [1, -4], [-1, 2], [1, 2], [0, -5]].forEach(([dx, dy], i) => E(c, 16 + dx * 14, 30 + dy * 3 + (i > 1 ? 4 : 0), 12, 3.4, night ? '#1f7a4a' : '#3cb55e'));
+      [[120, 106], [60, 112]].forEach(([x, y]) => { E(c, x, y, 3, 2, '#ffb3c7'); R(c, x, y - 2, 1, 1, '#fff'); }); break; }
+    case 'neve': {
+      skyBands(c, 0, 0, W, FLOOR, night ? 23 : 12); if (night) for (let i = 0; i < 18; i++) R(c, (i * 47) % 160, (i * 19) % 40, 1, 1, '#fff');
+      POLYO(c, [[0, FLOOR], [38, 36], [84, FLOOR]], night ? '#556b94' : '#9fb8d8'); POLY(c, [[38, 36], [28, 52], [38, 48], [46, 54], [50, 46]], '#fff');
+      POLYO(c, [[60, FLOOR], [112, 22], [160, FLOOR]], night ? '#4a6088' : '#8aa6cc'); POLY(c, [[112, 22], [98, 44], [108, 40], [114, 48], [124, 38]], '#fff');
+      R(c, 0, FLOOR, W, 36, '#f2f8ff'); for (let i = 0; i < 12; i++) E(c, (i * 29) % 160, FLOOR + 8 + (i * 7) % 26, 9, 2, '#d9e8f7');
+      [[12, 86], [58, 82], [146, 88]].forEach(([x, y]) => { R(c, x, y, 2, 6, '#6b4a2e'); for (let k = 0; k < 3; k++) POLYO(c, [[x - 9 + k * 2, y + 2 - k * 8], [x + 1, y - 10 - k * 8], [x + 11 - k * 2, y + 2 - k * 8]], '#2f7a52'); POLY(c, [[x - 3, y - 14], [x + 1, y - 22], [x + 5, y - 14]], '#fff'); });
+      for (let i = 0; i < 40; i++) R(c, ((i * 37 + t * 8 * (1 + i % 3) + Math.sin(t + i) * 4) % 160 + 160) % 160, (t * 22 * (1 + i % 3) * .5 + i * 13) % H, 1, 1, '#fff'); break; }
+    case 'dadi': {
+      R(c, 0, 0, W, FLOOR, '#3a2c58'); for (let x = 0; x < W; x += 8) R(c, x, 0, 1, FLOOR, '#33264e');
+      const cols = ['#ff6b6b', '#ffd93d', '#4dabf7', '#69db7c', '#b388ff'];
+      [8, 46].forEach(y => { R(c, 0, y + 18, W, 3, '#6b4a2e'); for (let k = 0; k < 10; k++) { R(c, k * 16 + 2, y + (k % 3) * 2, 13, 18 - (k % 3) * 2, cols[(k + y) % 5]); R(c, k * 16 + 4, y + 4 + (k % 3) * 2, 9, 2, '#ffffff88'); } });
+      R(c, 0, FLOOR, W, 36, '#2f8f5a'); for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) E(c, 10 + i * 18 + (j % 2) * 9, FLOOR + 6 + j * 11, 6, 3, '#3aa36a');
+      const die = (x, y) => { POLYO(c, [[x, y], [x + 14, y], [x + 14, y + 14], [x, y + 14]], '#fff'); [[3, 3], [10, 3], [6, 6], [3, 10], [10, 10]].forEach(([a, b]) => R(c, x + a, y + b, 2, 2, '#e5484d')); };
+      die(14, 90); die(130, 96);
+      POLYO(c, [[120, 84], [128, 84], [126, 94], [122, 94]], '#4dabf7'); EO(c, 124, 80, 3, 3, '#4dabf7'); break; }
+    case 'metal': {
+      R(c, 0, 0, W, FLOOR, '#2a1218'); for (let k = 0; k < 7; k++) { const g = .5 + .5 * Math.sin(t * 2 + k); c.globalAlpha = .35 + g * .4; R(c, 20 + k * 22, 6 + (k * 17) % 30, 2, 18 + (k * 5) % 12, '#ff7a2e'); R(c, 22 + k * 22, 24 + (k * 17) % 30, 6, 2, '#ff7a2e'); c.globalAlpha = 1; }
+      [[4, 36], [122, 36]].forEach(([x, y], i) => { EO(c, x + 17, y + 22, 17, 26, '#15101a'); R(c, x, y + 38, 34, 2, '#3a3040'); [10, 34].forEach(oy => E(c, x + 17, y + oy - 2, 9, 9, '#2c2430')); [10, 34].forEach(oy => E(c, x + 17, y + oy - 2, 3, 3, '#4a3c52')); for (let k = 0; k < 5; k++) R(c, x + 6 + k * 5, y - 3, 3, 2, '#ffd93d'); });
+      R(c, 0, FLOOR, W, 36, '#3a1a1e'); for (let i = 0; i < 10; i++) E(c, (i * 37) % 160, FLOOR + 5 + (i * 9) % 24, 12, 2, '#2f1418');
+      for (let x = 0; x < W; x += 2) { const h = 3 + Math.sin(x * .12 + t * 3) * 1.5; R(c, x, H - h, 2, h, '#ff7a2e'); R(c, x, H - h, 2, 1, '#ffd93d'); }
+      break; }
+    default: drawRoomBG(c, t, 'camera', hr, weather);
+  }
 }
