@@ -31,6 +31,7 @@ const GUIDE = [
   ['🧭', 'Esplorazione', () => `
     <p>Manda un adulto (o giovane) a esplorare: <b>Giretto</b> (2 min), <b>Escursione</b> (8), <b>Spedizione</b> (20). Sono tempi reali e proseguono anche a gioco chiuso!</p>
     <p>Torna con il <b>materiale del mondo</b> (${Object.values(MATS).map(m => m[0]).join(' ')}), ossi e, con un po' di fortuna, <b>oggetti rari</b>, cibi speciali o un 💛 Cuore d'oro.</p>
+    <div class="tomb">📜 Ogni ritorno viene registrato nel <b>Diario delle esplorazioni</b>: lo apri sempre dal tasto Esplora o dalla Scheda, con filtri per mondo e totali.</div>
     <p class="hint">Servono almeno 40 di energia e 30 di sazietà. Più Curiosità e Fortuna ha l'animale, meglio va.</p>`],
   ['🪺', 'Famiglia e uova', () => `
     <p>Nel <b>Nido</b> 🪺 vedi i posti liberi. Due adulti con affetto ≥ 25 nello stesso mondo fanno un uovo da soli, ogni ~24 minuti di gioco, finché c'è posto.</p>

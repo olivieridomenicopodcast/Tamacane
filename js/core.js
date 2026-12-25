@@ -11,7 +11,7 @@ const Q = new URLSearchParams(location.search);
 const SPEED = +(Q.get('speed') || 1);        // ?speed=30 per provare tutto in fretta
 const DAY = 20;                              // minuti reali per "giorno" del cane
 const KEY = 'tamacane.v1';
-const BUILD = 5;                             // incrementa a ogni rilascio
+const BUILD = 6;                             // incrementa a ogni rilascio
 const STAGES = ['Uovo', 'Cucciolo', 'Giovane', 'Adulto', 'Anziano'];
 const STAGE_DAYS = [0, 0, 1, 3, 9];          // giorni a cui inizia ogni stadio
 const LIFE_BASE = 12;                        // giorni di vita base (+ gene vigore)
@@ -197,7 +197,7 @@ function freshG() {
     meta: { species: {}, forms: {}, born: 0, adults: 0, passed: 0, legends: 0, essence: 0, spent: 0, tree: {}, gen: 0, wishes: 0, bestDays: 0 },
     st: { pets: 0, walks: 0, meals: 0, cleaned: 0, games: 0, tricks: 0, earned: 0, baths: 0, meds: 0, expeds: 0, best: { catch: 0, simon: 0, cups: 0 } },
     worlds: { prato: freshWorld('prato') }, cw: 'prato', sel: 0,
-    last: Date.now(), bonusDay: '', sound: true, music: false, coddleAt: 0, guideSeen: false, coll: {},
+    last: Date.now(), bonusDay: '', sound: true, music: false, coddleAt: 0, guideSeen: false, expLog: [], coll: {},
   });
 }
 /** G.pet = il cane selezionato (getter non serializzato) */

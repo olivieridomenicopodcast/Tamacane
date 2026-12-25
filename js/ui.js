@@ -186,7 +186,7 @@ function openInfo() {
       <div class="row" style="margin-top:8px"><button class="btn small alt" onclick="renamePet()">✏️ Rinomina</button></div>`;
   }
   openModal('📋 Scheda', `${petPart}
-    <div class="row"><button class="btn small" onclick="openGuide()">❓ Come si gioca</button><button class="btn small alt" onclick="openAlbum()">📔 Collezione</button><button class="btn small alt" onclick="openAch()">🏆 Medaglie</button></div>
+    <div class="row"><button class="btn small" onclick="openGuide()">❓ Come si gioca</button><button class="btn small alt" onclick="openAlbum()">📔 Collezione</button><button class="btn small alt" onclick="openAch()">🏆 Medaglie</button><button class="btn small alt" onclick="openExpLog()">📜 Diario esplorazioni</button></div>
     <div class="sec">La tua dinastia</div>
     <div class="kv"><span>Cani nati</span><span>${G.meta.born}</span><span>Cresciuti</span><span>${G.meta.adults}</span><span>Congedati</span><span>${G.meta.passed}</span><span>Leggende</span><span>${G.meta.legends}</span><span>Vita più lunga</span><span>${G.meta.bestDays} giorni</span><span>Ossi guadagnati</span><span>🦴 ${G.st.earned}</span>
     <span>Pasti</span><span>${G.st.meals}</span><span>Coccole</span><span>${G.st.pets}</span><span>Esplorazioni</span><span>${G.st.expeds}</span><span>Minigiochi</span><span>${G.st.games}</span></div>

@@ -74,7 +74,7 @@ function openExpedition() {
   if (p.stage === 0) { say('Prima deve nascere! 🥚', 2000); return; }
   if (p.exp) {
     const rem = p.exp.t0 + p.exp.dur - Date.now();
-    openModal('🧭 In esplorazione', `<div class="center"><div class="big">🧭</div><p><b>${esc(p.name)}</b> è fuori a cercare tesori. Tornerà tra <b>${fmtMs(rem)}</b>.</p><p class="hint">Puoi anche chiudere il gioco: l'esplorazione prosegue!</p><button class="btn" onclick="closeModal()">Ok</button></div>`); return;
+    openModal('🧭 In esplorazione', `<div class="center"><div class="big">🧭</div><p><b>${esc(p.name)}</b> è fuori a cercare tesori. Tornerà tra <b>${fmtMs(rem)}</b>.</p><p class="hint">Puoi anche chiudere il gioco: l'esplorazione prosegue!</p><button class="btn" onclick="closeModal()">Ok</button> <button class="btn alt" onclick="openExpLog()">📜 Diario</button></div>`); return;
   }
   const bad = p.stage < 2 ? 'Troppo piccolo per esplorare: deve crescere ancora!' : p.sick ? 'Sta male: prima riposo o medicina.' : p.sleeping ? 'Sta dormendo.' : p.energy < 40 ? 'Ha poca energia (serve almeno 40).' : p.full < 30 ? 'Ha troppa fame (serve almeno 30).' : '';
   const find = wmod(G.cw, 'find') * (1 + .1 * treeLv('esplora')) * (1 + .1 * p.genes.curiosita) * (hasT(p, 'esploratore') ? 1.25 : 1);
@@ -85,7 +85,7 @@ function openExpedition() {
   }).join('');
   openModal('🧭 Esplorazione', `<p style="margin-top:0"><b>${esc(p.name)}</b> parte alla scoperta di <b>${WORLDS[G.cw].e} ${WORLDS[G.cw].n}</b> e porta a casa ${M[0]} ${M[1]}, ossi e a volte oggetti rari.</p>
     ${bad ? `<div class="tomb">⚠️ ${bad}</div>` : ''}<div class="grid">${cards}</div>
-    <p class="hint">Mentre è via non ha bisogno di niente. Il bottino dipende da mondo, geni (🧭 Curiosità, 🍀 Fortuna), tratti e Albero dell'Eredità.</p>`);
+    <p class="hint">Mentre è via non ha bisogno di niente. Il bottino dipende da mondo, geni (🧭 Curiosità, 🍀 Fortuna), tratti e Albero dell'Eredità.</p><div class="center"><button class="btn alt" onclick="openExpLog()">📜 Diario delle esplorazioni (${(G.expLog || []).length})</button></div>`);
 }
 function sendExpedition(id) {
   const p = G.pet, x = EXPED.find(e => e.id === id);
@@ -118,6 +118,8 @@ function returnExpedition(p, wid) {
   }
   p.happy = clamp(p.happy + 12); p.love = clamp(p.love + 2); p.energy = clamp(p.energy - 6); p.activity += 1;
   (G.reports = G.reports || []).push({ name: p.name, tier: x, loot, world: ew });
+  (G.expLog = G.expLog || []).unshift({ t: Date.now(), name: p.name, sp: p.species, tier: x.id, world: ew, loot, coins: cn, mat: n, matId: W_.mat, rare: loot.filter(l => l.startsWith('✨')).length });
+  if (G.expLog.length > 150) G.expLog.length = 150;
   logEv(`${p.name} è tornato dall'esplorazione.`); SFX.happy(); checkAch(); renderHUD(); save();
 }
 function openReport(r) {
@@ -203,4 +205,25 @@ function petCard(p) {
   const genes = GENE_KEYS.map(k => `<span>${GENES[k][0]} ${GENES[k][1]}</span><span>${'◆'.repeat(p.genes[k])}${'◇'.repeat(GENE_MAX - p.genes[k])}</span>`).join('');
   const tr = p.traits.length ? p.traits.map(t => `<div class="tomb">${TRAITS[t][0]} <b>${TRAITS[t][1]}</b> — ${TRAITS[t][2]}</div>`).join('') : '<small>Nessun tratto speciale (può svilupparne con le mutazioni).</small>';
   return `<div class="sec">Geni ereditari</div><div class="kv">${genes}</div><div class="sec">Tratti</div>${tr}`;
+}
+
+/* ---------- diario delle esplorazioni (sempre consultabile) ---------- */
+let expLogFilter = 'all';
+function openExpLog(f) {
+  if (f) expLogFilter = f;
+  const log = (G.expLog || []).filter(r => expLogFilter === 'all' || r.world === expLogFilter);
+  // spedizioni in corso
+  const away = []; for (const [wid, w] of Object.entries(G.worlds)) w.pets.forEach(p => { if (p.exp) away.push({ p, wid }); });
+  const tot = { n: log.length, coins: 0, rare: 0, mats: {} };
+  log.forEach(r => { tot.coins += r.coins || 0; tot.rare += r.rare || 0; if (r.matId) tot.mats[r.matId] = (tot.mats[r.matId] || 0) + (r.mat || 0); });
+  const matTxt = Object.entries(tot.mats).map(([k, v]) => `${MATS[k][0]} ${v}`).join(' · ') || '—';
+  const worlds = Object.keys(G.worlds);
+  const filt = [['all', '🌍 Tutti']].concat(worlds.map(k => [k, WORLDS[k].e])).map(([k, l]) => `<button class="gtab ${expLogFilter === k ? 'on' : ''}" onclick="openExpLog('${k}')" title="${k === 'all' ? 'Tutti' : WORLDS[k].n}">${l}</button>`).join('');
+  const fmt = t => { const d = new Date(t), td = new Date(); const same = d.toDateString() === td.toDateString(); return (same ? 'oggi' : d.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' })) + ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); };
+  const awayHtml = away.length ? `<div class="sec">In corso</div>${away.map(({ p, wid }) => { const x = EXPED.find(e => e.id === p.exp.tier); return `<div class="tomb">${SPECIES[p.species].e} <b>${esc(p.name)}</b> · ${x.e} ${x.n} · ${WORLDS[p.exp.world || wid].e} · torna tra <b>${fmtMs(p.exp.t0 + p.exp.dur - Date.now())}</b></div>`; }).join('')}` : '';
+  const rows = log.map(r => { const x = EXPED.find(e => e.id === r.tier) || EXPED[0]; return `<div class="tomb" style="display:block"><div><b>${SPECIES[r.sp] ? SPECIES[r.sp].e : '🐶'} ${esc(r.name)}</b> · ${x.e} ${x.n} · ${WORLDS[r.world] ? WORLDS[r.world].e + ' ' + WORLDS[r.world].n : ''} <small style="opacity:.6;float:right">${fmt(r.t)}</small></div>${r.loot.map(l => `<div style="font-size:12px;${l.startsWith('✨') ? 'color:#b36b00;font-weight:800' : ''}">${l}</div>`).join('')}</div>`; }).join('') || '<p class="hint center">Nessuna esplorazione registrata. Manda qualcuno con 🧭 Esplora!</p>';
+  openModal('📜 Diario delle esplorazioni', `<div class="gtabs">${filt}</div>
+    <div class="kv" style="margin:8px 0"><span>Esplorazioni</span><span>${tot.n}</span><span>Ossi portati</span><span>🦴 ${tot.coins}</span><span>Materiali</span><span>${matTxt}</span><span>Oggetti rari</span><span>✨ ${tot.rare}</span></div>
+    ${awayHtml}<div class="sec">Resoconti</div>${rows}
+    <p class="hint">Gli ultimi 150 resoconti sono conservati nel salvataggio.</p>`);
 }
