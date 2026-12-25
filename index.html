@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2a1a5e">
+<title>Tamacane — il tuo cane virtuale</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="sky-stars" aria-hidden="true"></div>
+<main id="app">
+  <div class="device" id="device">
+    <div class="shine"></div>
+    <div class="topbar">
+      <div class="brand"><span class="paw">🐾</span><b>TAMA</b><b class="cane">CANE</b></div>
+      <div class="top-actions">
+        <button class="mini" id="btnSound" title="Suoni">🔊</button>
+        <button class="mini" id="btnMusic" title="Musica">🎵</button>
+      </div>
+    </div>
+
+    <div class="infobar">
+      <button class="pill name" id="petName" title="Rinomina">—</button>
+      <span class="pill" id="stageChip">Uovo</span>
+      <span class="pill" id="dayChip">Giorno 0</span>
+      <span class="pill coins" id="coinChip">🦴 0</span>
+    </div>
+
+    <div class="bezel">
+      <div class="screenwrap" id="screenwrap">
+        <canvas id="scr" width="160" height="120"></canvas>
+        <div id="status" class="status"></div>
+        <div id="bubble" class="bubble"></div>
+        <div id="overlay" class="overlay"></div>
+        <div id="flash" class="flash"></div>
+        <div class="crt"></div>
+      </div>
+    </div>
+
+    <div class="stats" id="stats"></div>
+    <div class="actions" id="actions"></div>
+    <div class="foot">Tocca il cane per coccolarlo · <kbd>←</kbd><kbd>→</kbd> nei minigiochi</div>
+  </div>
+</main>
+
+<div id="modal" class="modal" hidden>
+  <div class="card" role="dialog" aria-modal="true">
+    <div class="card-head"><h2 id="modalTitle"></h2><button class="x" id="modalClose" aria-label="Chiudi">✕</button></div>
+    <div class="card-body" id="modalBody"></div>
+  </div>
+</div>
+<div id="toasts" class="toasts"></div>
+<div class="buildchip"><span id="buildNum">build</span><button id="btnUpdate" title="Controlla aggiornamenti" aria-label="Aggiorna">⟳</button></div>
+
+<script src="js/core.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/game.js"></script>
+<script src="js/minigames.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+<script src="js/sync.js"></script>
+</body>
+</html>
