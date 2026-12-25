@@ -5,7 +5,7 @@
    ============================================================ */
 const SYNC_KEY = 'tamacane.sync', GIST_FILE = 'tamacane-save.json', GIST_DESC = 'Tamacane – salvataggio';
 const SY = (() => { try { return Object.assign({ token: '', gistId: '', auto: false, lastSync: 0 }, JSON.parse(localStorage.getItem(SYNC_KEY) || '{}')); } catch (e) { return { token: '', gistId: '', auto: false, lastSync: 0 }; } })();
-const syncSave = () => localStorage.setItem(SYNC_KEY, JSON.stringify(SY));
+const syncSave = () => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(SY)); } catch (e) {} };
 async function gh(path, opt = {}) {
   const r = await fetch('https://api.github.com' + path, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + SY.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, opt.headers || {}) }));
   if (!r.ok) throw new Error(r.status === 401 ? 'Token non valido' : r.status === 404 ? 'Gist non trovato' : 'Errore GitHub ' + r.status);
